@@ -1,5 +1,5 @@
 import { $, R, rand } from '../core/utils.js';
-import { openCard } from '../ui/ui.js';
+import { openCard, toast } from '../ui/ui.js';
 
 /* ============================ AUDIO ============================ */
 export const AudioSys = {
@@ -64,20 +64,82 @@ export const AudioSys = {
   tick() { const c = this.ctx; if (!c) return; this.box(this.mtof(91), c.currentTime, .1, .08, this.sfx); },
   fanfare() { const c = this.ctx; if (!c) return; const t = c.currentTime; [72, 76, 79, 84, 88, 91, 96].forEach((m, i) => this.box(this.mtof(m), t + i * .12, .8, .2, this.sfx)); [48, 55, 60, 64].forEach(m => this.pad(this.mtof(m), t, 4, .06)); },
 };
-export const bgm = $('bgm'); bgm.volume = .55;
+/* ---------------- soundtrack: your own songs from the songs/ folder ---------------- */
+// Add a song: drop the file into songs/ and add a line here. The first one plays when you start walking.
+export const PLAYLIST = [
+  { file: "Gilmore Girls Music - La La Song's.mp3", title: 'La La Song', artist: 'Gilmore Girls' },
+  { file: "Andy Williams - It's the Most Wonderful Time of the Year (Official Audio).mp3", title: "It's the Most Wonderful Time of the Year", artist: 'Andy Williams' },
+  { file: 'Mariah Carey - All I Want for Christmas Is You (Make My Wish Come True Edition).mp3', title: 'All I Want for Christmas Is You', artist: 'Mariah Carey' },
+  { file: 'The Ronettes - Sleigh Ride (Official Music Video).mp3', title: 'Sleigh Ride', artist: 'The Ronettes' },
+  { file: 'Ariana Grande - Last Christmas (Audio).mp3', title: 'Last Christmas', artist: 'Ariana Grande' },
+  { file: 'Glee - Jingle Bell Rock (Official Fireplace Video).mp3', title: 'Jingle Bell Rock', artist: 'Glee' },
+  { file: 'Joy To The World (Live At The Helix In Dublin, Ireland 2013).mp3', title: 'Joy to the World (live)', artist: 'Dublin, 2013' },
+];
+// What the carolers sing, and where in the track they start (seconds).
+export const CAROL_TRACK = { file: 'Joy To The World (Live At The Helix In Dublin, Ireland 2013).mp3', start: 25 };
+const songUrl = f => 'songs/' + encodeURI(f).replace(/#/g, '%23').replace(/\?/g, '%3F');
+const BGM_VOL = .55;
+export const bgm = $('bgm'); bgm.volume = BGM_VOL;
+let songI = 0, custom = false, failed = false;
+
 export function musicStatus() {
   $('mToggle').textContent = AudioSys.musicOn ? 'Music: on' : 'Music: off';
-  $('mStat').textContent = AudioSys.useBox ? 'Now playing: music-box carols (built in).' : 'Now playing: ' + (bgm.dataset.name || 'music.mp3') + ' (looping).';
+  $('mStat').textContent = failed ? 'Couldn’t play that song (is it in the songs folder?), so the music-box carols are playing.' : 'Now playing: ' + (custom ? bgm.dataset.name : PLAYLIST[songI].title + ' · ' + PLAYLIST[songI].artist);
+  document.querySelectorAll('.song').forEach(b => b.classList.toggle('on', !custom && !failed && +b.dataset.i === songI));
 }
-export function tryTrack() { return bgm.play().then(() => { AudioSys.useBox = false; musicStatus(); }).catch(() => { AudioSys.useBox = true; musicStatus(); }); }
+function renderSongs() {
+  const box = $('songList'); if (!box) return; box.innerHTML = '';
+  PLAYLIST.forEach((sg, i) => { const b = document.createElement('button'); b.className = 'song'; b.dataset.i = i;
+    const t = document.createElement('span'); t.className = 'st'; t.textContent = sg.title; const a = document.createElement('span'); a.className = 'sa'; a.textContent = sg.artist;
+    b.append(t, a); b.onclick = () => { AudioSys.musicOn = true; $('musicBtn').classList.remove('off'); loadSong(i, true); }; box.appendChild(b); });
+  musicStatus();
+}
+export function loadSong(i, play = true) {
+  songI = (i + PLAYLIST.length) % PLAYLIST.length; custom = false;
+  bgm.src = songUrl(PLAYLIST[songI].file); bgm.dataset.name = PLAYLIST[songI].title;
+  musicStatus(); if (play) tryTrack();
+}
+bgm.addEventListener('ended', () => { if (!custom) loadSong(songI + 1); else bgm.play().catch(() => {}); });
+export function tryTrack() {
+  if (!AudioSys.musicOn) return Promise.resolve();
+  return bgm.play().then(() => {
+    failed = false; AudioSys.useBox = false; musicStatus();
+    if (!custom) toast('♪ ' + PLAYLIST[songI].title + ' · ' + PLAYLIST[songI].artist, 2600);
+  }).catch(() => { failed = true; AudioSys.useBox = true; musicStatus(); });
+}
 export function toggleMusic() {
   AudioSys.musicOn = !AudioSys.musicOn; $('musicBtn').classList.toggle('off', !AudioSys.musicOn);
   if (AudioSys.music) AudioSys.music.gain.setTargetAtTime(AudioSys.musicOn ? .32 : 0, AudioSys.ctx.currentTime, .3);
   if (!AudioSys.useBox) AudioSys.musicOn ? bgm.play().catch(() => {}) : bgm.pause();
   musicStatus();
 }
-$('musicBtn').onclick = () => { AudioSys.tick(); openCard('Soundtrack', 'Music', 'Music-box carols play by default. To use your own song, put an audio file named music.mp3 next to index.html, or choose a file from your computer below. It loops while you walk.', '♪', 'Done', null, 'musicExtra'); musicStatus(); };
+// Fade the background music down (e.g. while the carolers sing) and back up.
+let duckTimer;
+export function duck(on) {
+  clearInterval(duckTimer); const target = on ? .07 : BGM_VOL;
+  duckTimer = setInterval(() => { const v = bgm.volume + (target - bgm.volume) * .15; bgm.volume = Math.abs(v - target) < .01 ? target : v; if (bgm.volume === target) clearInterval(duckTimer); }, 50);
+  if (AudioSys.music && AudioSys.ctx) AudioSys.music.gain.setTargetAtTime(on ? .04 : (AudioSys.musicOn ? .32 : 0), AudioSys.ctx.currentTime, .3);
+}
+/** Play the carolers' song from CAROL_TRACK.start for `seconds`. Resolves { len, stop }; len is 0 if the file is missing. */
+export function playCarol(seconds = 24) {
+  const a = new Audio(songUrl(CAROL_TRACK.file)); a.volume = 0; a.preload = 'auto';
+  let stopped = false, fadeT;
+  const fade = (to, dur) => { clearInterval(fadeT); const from = a.volume, t0 = performance.now(); fadeT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (dur * 1000)); a.volume = from + (to - from) * k; if (k >= 1) clearInterval(fadeT); }, 40); };
+  const stop = () => { if (stopped) return; stopped = true; fade(0, 1.2); setTimeout(() => a.pause(), 1300); duck(false); };
+  return new Promise(res => {
+    const fail = () => res({ len: 0, stop: () => {} });
+    const timeout = setTimeout(fail, 4000);
+    a.addEventListener('error', () => { clearTimeout(timeout); fail(); }, { once: true });
+    a.addEventListener('loadedmetadata', () => {
+      a.currentTime = Math.min(CAROL_TRACK.start, Math.max(0, a.duration - seconds));
+      a.play().then(() => { clearTimeout(timeout); duck(true); fade(.85, 1.5); setTimeout(stop, seconds * 1000); res({ len: seconds, stop }); }).catch(() => { clearTimeout(timeout); fail(); });
+    }, { once: true });
+  });
+}
+$('musicBtn').onclick = () => { AudioSys.tick(); openCard('Soundtrack', 'Music', 'Pick a song from your songs folder. They play one after another and loop back round.', '♪', 'Done', null, 'musicExtra'); renderSongs(); };
 $('mToggle').onclick = () => toggleMusic();
+$('mPrev').onclick = () => loadSong(songI - 1);
+$('mNext').onclick = () => loadSong(songI + 1);
 $('mPick').onclick = () => $('mFile').click();
-$('mFile').onchange = e => { const f = e.target.files[0]; if (!f) return; bgm.src = URL.createObjectURL(f); bgm.dataset.name = f.name; AudioSys.musicOn = true; $('musicBtn').classList.remove('off'); if (AudioSys.music) AudioSys.music.gain.value = .32; tryTrack(); };
-
+$('mFile').onchange = e => { const f = e.target.files[0]; if (!f) return; custom = true; bgm.src = URL.createObjectURL(f); bgm.dataset.name = f.name; AudioSys.musicOn = true; $('musicBtn').classList.remove('off'); if (AudioSys.music) AudioSys.music.gain.value = .32; tryTrack(); };
+loadSong(0, false);

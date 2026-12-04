@@ -9,7 +9,9 @@ import { player, setOutfit } from '../characters/player.js';
 import { camOffset, introFrom, lightTree, ray, resolve, sitDown, standUp, start, updatePool, zoneName } from './logic.js';
 import { sleigh } from '../characters/sleigh.js';
 import { NPCS, npcCols, updateNPCs } from '../characters/npcs.js';
-import { AudioSys } from '../audio/audio.js';
+import { AudioSys, bgm } from '../audio/audio.js';
+// Sleigh-bell jingle is ambience only when none of your songs is playing.
+const songPlaying = () => !bgm.paused && !AudioSys.useBox && AudioSys.musicOn;
 import { burst, footprint, puffs, updateSparkles, updateFloaters } from '../fx/effects.js';
 import { buildBulbs, treeBulbs, updateBulbs } from '../core/bulbs.js';
 import { TREE, starHalo, starMat, treeLight } from '../places/town-tree/building.js';
@@ -92,7 +94,7 @@ export function update(dt) {
   sleigh.legs.forEach((l, i) => l.rotation.x = Math.sin(G.clock * 7 + (i === 0 || i === 3 ? 0 : PI)) * .45);
   sleigh.horse.position.y = Math.abs(Math.sin(G.clock * 7)) * .05;
   { const fwd = new V(Math.sin(sleigh.g.rotation.y), 0, Math.cos(sleigh.g.rotation.y)); [1.0, -.6, -2.2].forEach((o, i) => { sleigh.cols[i].x = sx + fwd.x * o; sleigh.cols[i].z = sz + fwd.z * o; }); }
-  bellT -= dt; if (bellT < 0) { bellT = R(.12, .3); const d = Math.hypot(sx - player.pos.x, sz - player.pos.z); if (G.state !== 'loading') AudioSys.bell(clamp(1 - d / 26, 0, 1)); }
+  bellT -= dt; if (bellT < 0) { bellT = R(.12, .3); const d = Math.hypot(sx - player.pos.x, sz - player.pos.z); if (G.state !== 'loading' && !songPlaying()) AudioSys.bell(clamp(1 - d / 26, 0, 1)); }
 
   // ---------------- tree lighting ceremony ----------------
   if (G.lightingT >= 0) {

@@ -34,7 +34,7 @@ export function bareTree(x, z, s = 1, pal = 'warm') {
 }
 for (const a of [25, 65, 115, 140, 220, 245, 295, 335]) bareTree(Math.sin(deg(a)) * 12, Math.cos(deg(a)) * 12, R(.9, 1.1));
 for (const z of [34, 50, 64, 80]) { bareTree(7, z + 3, .9); bareTree(-7, z - 2, .9); }
-for (const a of [37, 62, 88, 115, 141, 168, 192, 216, 243, 268]) { const r = 23.4; bareTree(Math.sin(deg(a)) * r, Math.cos(deg(a)) * r, .8); }
+for (const a of [37, 62, 88, 115, 141, 168, 191, 222, 243, 268]) { const r = 23.4; bareTree(Math.sin(deg(a)) * r, Math.cos(deg(a)) * r, .8); }
 
 // pine forest (instanced)
 {

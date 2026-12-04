@@ -172,7 +172,7 @@ export const D = {
         const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = placeholder; inp.maxLength = 80; inp.autocomplete = 'off';
         const go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Ask';
         f.append(inp, go); f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (v) done({ text: v }); };
-        inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.skip(); });
+        inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.skip(); if (/^[1-9]$/.test(e.key) && !inp.value) { e.preventDefault(); this._pick && this._pick(+e.key - 1); } });
         box.appendChild(f); setTimeout(() => inp.focus(), 60);
       }
       box.classList.add('show'); this._pick = i => { if (i < options.length) done(i); };

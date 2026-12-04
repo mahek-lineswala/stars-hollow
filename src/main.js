@@ -6,7 +6,7 @@ async function step(pct, label, load) { txt.textContent = label; bar.style.width
 
 try {
   await step(3, 'Fetching fonts…', () => Promise.race([
-    Promise.all(['600 64px Fraunces', 'italic 600 64px Fraunces', '800 64px Nunito', '400 64px "Cormorant Garamond"'].map(f => document.fonts.load(f))),
+    Promise.all(['600 64px Fraunces', 'italic 600 64px Fraunces', '800 64px Nunito', '400 64px "Cormorant Garamond"', '400 64px "SH Title"'].map(f => document.fonts.load(f))),
     new Promise(r => setTimeout(r, 2500)),
   ]).catch(() => {}));
   await step(10, 'Lighting the lamps…', () => import('./core/engine.js'));

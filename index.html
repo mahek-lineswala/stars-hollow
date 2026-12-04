@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,600&family=Nunito:wght@600;800&family=Cormorant+Garamond:wght@300;400&display=swap">
 <style>
 /* "Stars Hollow" heading font: uses OPTI Amadeus Solid if you add it to fonts/, else Cormorant Garamond */
-@font-face{font-family:'SH Title';src:local('OPTI Amadeus Solid'),local('OPTIAmadeus-Solid'),url('fonts/OPTIAmadeus-Solid.otf') format('opentype'),url('fonts/OPTIAmadeus-Solid.ttf') format('truetype'),url('fonts/OPTI Amadeus Solid.otf') format('opentype');font-display:swap}
+@font-face{font-family:'SH Title';src:local('OPTI Amadeus Solid'),local('OPTIAmadeus-Solid'),url('fonts/OPTIAmadeus%20Solid.ttf') format('truetype'),url('fonts/OPTIAmadeus-Solid.ttf') format('truetype'),url('fonts/OPTIAmadeus-Solid.otf') format('opentype'),url('fonts/OPTIAmadeus%20Solid.otf') format('opentype'),url('fonts/OPTI%20Amadeus%20Solid.ttf') format('truetype');font-display:swap}
 :root{--ink:#2a2233;--paper:#fbf5ea;--red:#b8322d;--gold:#e9b949;--glass:rgba(16,20,44,.42)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#0b0f24;font-family:Nunito,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -29,7 +29,7 @@ html,body{height:100%;overflow:hidden;background:#0b0f24;font-family:Nunito,syst
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:20;transition:opacity 1.2s,visibility 1.2s;
  background:linear-gradient(180deg,rgba(8,10,30,.55) 0%,rgba(8,10,30,0) 40%,rgba(8,10,30,0) 60%,rgba(8,10,30,.7) 100%)}
 .kicker{font-family:Fraunces,serif;font-style:italic;font-size:clamp(16px,2.2vw,22px);opacity:.85;letter-spacing:.02em}
-#title h1{font-family:'SH Title','Cormorant Garamond',Georgia,serif;font-weight:400;font-size:clamp(64px,13vw,168px);line-height:.92;letter-spacing:.005em;margin:.06em 0 .16em;color:#fffaf0;text-shadow:0 0 6px rgba(255,248,235,.9),0 0 22px rgba(255,236,205,.75),0 0 48px rgba(255,214,160,.45),0 4px 30px rgba(0,0,0,.45)}
+#title h1{font-family:'SH Title','Cormorant Garamond',Georgia,serif;font-weight:400;font-size:clamp(74px,15.5vw,196px);line-height:.92;letter-spacing:.005em;margin:.06em 0 .16em;color:#fffaf0;text-shadow:0 0 6px rgba(255,248,235,.9),0 0 22px rgba(255,236,205,.75),0 0 48px rgba(255,214,160,.45),0 4px 30px rgba(0,0,0,.45)}
 .sub{text-shadow:0 1px 10px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.8);font-size:13px;letter-spacing:.42em;text-transform:uppercase;opacity:.75;font-weight:800}
 .sub:before,.sub:after{content:"";display:inline-block;width:38px;height:1px;background:currentColor;vertical-align:middle;margin:0 14px;opacity:.6}
 .pill{font:800 15px Nunito,sans-serif;letter-spacing:.04em;border:0;border-radius:999px;padding:14px 30px;cursor:pointer;transition:transform .2s,box-shadow .2s,background .2s}
@@ -136,6 +136,11 @@ body.touch #capHint{display:none}
 .chooseText input{width:min(420px,70vw);font:700 15px Nunito;padding:11px 16px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,250,240,.95);color:#2a2233;outline:none}
 .chooseText input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,185,73,.3)}
 .chooseText button{font:800 14px Nunito;padding:10px 18px;border-radius:999px;border:0;background:var(--gold);color:#1d1a22;cursor:pointer}
+.songs{display:flex;flex-direction:column;gap:6px;margin-top:16px;max-height:260px;overflow:auto}
+.song{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;padding:9px 14px;border-radius:12px;border:1.5px solid #e1d4bd;background:#f1e8d8;color:var(--ink);cursor:pointer;transition:all .15s}
+.song:hover{border-color:var(--gold)}.song.on{border-color:var(--red);background:#fbf5ea}
+.song.on .st:before{content:"♪ ";color:var(--red)}
+.song .st{font-family:Fraunces,serif;font-size:15px}.song .sa{font:700 12px Nunito;color:#7a6e78}
 /* help */
 #help .cardin p{line-height:2.1}
 /* mobile */
@@ -151,7 +156,7 @@ body.touch #prompt{bottom:130px}
 </head>
 <body>
 <div id="app"></div>
-<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+<audio id="bgm" preload="auto"></audio>
 <div id="vignette"></div>
 
 <div id="loader"><div class="lt">Stars Hollow</div><div class="bar"><i id="ldBar"></i></div><div id="ldText">Loading…</div></div>
@@ -191,7 +196,7 @@ addEventListener('DOMContentLoaded', function () {
 
 <div id="card" class="hidden"><div class="cardin"><span class="holly" id="cardIcon">🎄</span>
   <div class="ck" id="cardKicker"></div><h2 id="cardTitle"></h2><p id="cardText"></p>
-  <div id="musicExtra" class="xtra" hidden><div class="mrow"><button class="pill small" id="mToggle">Music: on</button><button class="pill small alt" id="mPick">Choose a song file…</button><input type="file" id="mFile" accept="audio/*" hidden></div><div class="mstat" id="mStat"></div></div>
+  <div id="musicExtra" class="xtra" hidden><div id="songList" class="songs"></div><div class="mrow"><button class="pill small" id="mToggle">Music: on</button><button class="pill small alt" id="mPrev" aria-label="Previous song">⏮</button><button class="pill small alt" id="mNext" aria-label="Next song">⏭</button><button class="pill small alt" id="mPick">Other file…</button><input type="file" id="mFile" accept="audio/*" hidden></div><div class="mstat" id="mStat"></div></div>
   <div id="lookExtra" class="xtra" hidden><div class="lookRow dark"></div></div>
   <button class="pill" id="cardBtn">Continue</button></div></div>
 

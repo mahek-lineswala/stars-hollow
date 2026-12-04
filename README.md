@@ -9,7 +9,7 @@ A small 3D walk-around game built with Three.js and Vite.
 * **Make a new play.html:** `npm run build`, then copy `dist/index.html` over `play.html`.
 
 ### Your own music
-Put an audio file named `music.mp3` in `public/` (for `npm run dev`) and next to `play.html`. It loops while you walk. You can also pick a file in-game from the ♪ button. With no file, music-box carols play.
+Songs live in `songs/` next to `play.html` (and next to `index.html` for `npm run dev`). The list is `PLAYLIST` in `src/audio/audio.js`: the first entry (La La Song) plays when you start, the rest follow in order, and the ♪ button lets you pick any of them. The carolers always sing `CAROL_TRACK` (Joy to the World, live) starting 25 s in; change `start` there to move it. To add a song, drop the .mp3 in `songs/` and add a line to `PLAYLIST`. If the folder is missing, music-box carols play instead.
 
 ## Controls
 WASD or arrow keys to walk · Shift to run · Space to jump · drag to look · scroll to zoom

@@ -141,9 +141,9 @@ export function updateNPCs(dt, t) {
     else if (n.kind === 'busk') { n.arms[0].rotation.x = -.6 + Math.sin(t * 9) * .18; n.body.rotation.z = Math.sin(t * 2) * .03; }
     else if (n.kind === 'read') { n.body.rotation.x = Math.sin(t * .8) * .02; }
     else if (n.kind === 'cook') {
-      n.t -= dt; if (n.t < 0) { n.t = R(2, 5); n.tx = R(-3.8, 1.6); }
+      n.t -= dt; if (n.t < 0) { n.t = R(2, 5); n.tx = R(LUKES.K.cookX[0], LUKES.K.cookX[1]); }
       const lp = LUKES.g.worldToLocal(n.g.position.clone()); const dx = (n.tx ?? -2) - lp.x, step = clamp(dx, -1.1 * dt, 1.1 * dt);
-      lp.set(lp.x + step, 0, -2.65); n.g.position.copy(LUKES.g.localToWorld(lp));
+      lp.set(lp.x + step, 0, LUKES.K.cookZ); n.g.position.copy(LUKES.g.localToWorld(lp));
       if (!(n.face > 0)) n.g.rotation.y = Math.abs(dx) > .05 ? LUKES.g.rotation.y + (dx > 0 ? PI / 2 : -PI / 2) : LUKES.g.rotation.y;
       walkAnim(n, Math.abs(dx) > .05 ? 1.1 : 0, dt);
       if (Math.abs(dx) <= .05) n.arms[0].rotation.x = -1.1 + Math.sin(t * 6) * .25;

@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { V, PI } from '../core/utils.js';
 import { SFX } from '../audio/sfx.js';
 import { interactables } from '../core/state.js';
-import { twoShot } from '../interactions/helpers.js';
+import { twoShot, onEnd } from '../interactions/helpers.js';
+import { playCarol } from '../audio/audio.js';
 import { floatIcons, burst } from '../fx/effects.js';
 import { player } from './player.js';
 import { DOG } from './npcs.js';
@@ -13,7 +14,8 @@ import { GOLD, mesh } from '../core/materials.js';
 const SCRIPTS = {
   'The Carolers': async (d, n) => {
     await twoShot(d, n.g, { dist: 4.5, h: 1.6 });
-    const len = SFX.carol();
+    const carol = await playCarol(24); onEnd(d, carol.stop);
+    const len = carol.len || SFX.carol();
     d.every((dt, t) => { if (Math.random() < .12) floatIcons(n.g.position.clone().add(new V((Math.random() - .5) * 2, 2.3, 0)), Math.random() < .5 ? '♪' : '♫', '#ffe2a0', 1); player.body.rotation.z = Math.sin(t * 2.6) * .08; return t > len; }, len + .2).catch(() => {});
     d.bubble(n.g, '♪ We wish you a merry Christmas ♪', 3, 2.6);
     await d.say('The Carolers', 'They are four verses into a carol that only has three. Nobody has the heart to tell them, and honestly the fourth verse is the best one.');
