@@ -17,3 +17,6 @@ export function heightAt(x, z) {
 
 export const G = { chase: 7, state: 'loading', clock: 0, puffT: 0, puffI: 0, lightingT: -1, snowIntensity: 1, nearest: null, introT: 0, poolT: 0, found: 0, SIGN_SWING: null, GAZ_BELL: null, treeLit: false, introStart: 0 };
 
+
+// Walk-in interiors: { name, inside(pos), toast } (used for zone names, snow and entry toasts)
+export const INDOORS = [];

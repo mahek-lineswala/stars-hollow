@@ -31,7 +31,7 @@ export function snowman(x, z, ry = 0) {
   mesh(new THREE.CylinderGeometry(.19, .19, .36, 16), DARK, 0, .19, 0, hat, false);
   mesh(new THREE.CylinderGeometry(.195, .195, .07, 16), BOWRED, 0, .06, 0, hat, false);
   colliders.push({ type: 'circle', x, z, r: .6 });
-  g.userData = { bodyG, mid, head, hat, nose, arms, eyes };
+  g.userData = { bodyG, mid, head, hat, nose, arms, eyes, dynamic: true };
   return g;
 }
 export const SNOWMAN = snowman(Math.sin(deg(100)) * 8.6, Math.cos(deg(100)) * 8.6, deg(100));

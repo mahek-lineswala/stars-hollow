@@ -21,6 +21,6 @@ shop('church', 155, { w: 8, d: 11, h: 7.2, color: 0xf4f1ea, roof: 'front', rh: 3
     const rw = new THREE.Mesh(new THREE.CircleGeometry(.55, 24), GLASS_LIT[0]); rw.position.set(0, o.h + 1.0, .03); f.add(rw);
     const bellPts = [[.42, 0], [.38, .05], [.29, .15], [.23, .3], [.21, .46], [.15, .56], [.07, .6], [0, .61]].map(([x, y]) => new THREE.Vector2(x, y));
     const bell = new THREE.Mesh(new THREE.LatheGeometry(bellPts, 18), new THREE.MeshStandardMaterial({ color: 0x9a7a3a, metalness: .85, roughness: .35, side: THREE.DoubleSide }));
-    const piv = new THREE.Group(); piv.position.set(0, by + 1.75, 0); t.add(piv); bell.position.y = -.62; piv.add(bell); o.bell = piv;
+    const piv = new THREE.Group(); piv.position.set(0, by + 1.75, 0); t.add(piv); bell.position.y = -.62; piv.add(bell); o.bell = piv; piv.userData.dynamic = true;
     occluders.push(t.children[0]);
   } });

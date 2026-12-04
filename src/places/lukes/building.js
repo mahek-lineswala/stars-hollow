@@ -3,7 +3,7 @@ import { SHOPS, face, onRing, windowAt, wreath } from '../../world/kit.js';
 import { scene } from '../../core/engine.js';
 import { DARK, GLASS_LIT, GOLD, PLANE, SNOW, SPHERE, WREATH, box, canvasTex, cylBetween, glow, mesh, signMesh, signTex, std } from '../../core/materials.js';
 import { PI, V, pick } from '../../core/utils.js';
-import { G, SEATS, colliders, lightSpots, occluders } from '../../core/state.js';
+import { G, SEATS, colliders, lightSpots, occluders, INDOORS } from '../../core/state.js';
 import { addBulb, scallops } from '../../core/bulbs.js';
 
 /* ============================ LUKE'S (walk-in diner) ============================ */
@@ -69,7 +69,7 @@ export const LUKES = (() => {
     for (const s of [1, -1]) { const m = signMesh(tex, 1.25, .78, board, 0, 0, s * .03, .35); if (s < 0) m.rotation.y = PI; }
     box(.04, .04, .35, IRON, sx, sy + .28, .2, front, false);
     const lampP = new V(sx, sy + .16, .55); front.localToWorld(lampP); addBulb(lampP, 'warm', { s: 1.4, mode: 2 });
-    G.SIGN_SWING = board;
+    G.SIGN_SWING = board; board.userData.dynamic = true;
   }
   // ---- interior ----
   const ck = canvasTex(256, 256, (x) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#1e2024' : '#e9e4d8'; x.fillRect(i * 32, j * 32, 32, 32); } });
@@ -104,9 +104,9 @@ export const LUKES = (() => {
   mesh(new THREE.CylinderGeometry(.04, .04, .14, 8), std(0xe0e0e0, { m: .6, r: .3 }), -1.2, 1.15, cz - .1, g, false);
   box(.4, .3, .32, std(0x9a9da6, { m: .7, r: .3 }), 2.0, 1.23, cz - .1, g, false);
   // back bar
-  box(9.6, 1.0, .65, std(0x6c4a33, { r: .7 }), -.2, .5, -d / 2 + .65, g);
-  box(9.8, .05, .72, std(0xe9e1cf, { r: .35 }), -.2, 1.02, -d / 2 + .65, g, false);
-  col(-.2, -d / 2 + .65, 4.9, .35);
+  box(8.6, 1.0, .65, std(0x6c4a33, { r: .7 }), -.7, .5, -d / 2 + .65, g);
+  box(8.8, .05, .72, std(0xe9e1cf, { r: .35 }), -.7, 1.02, -d / 2 + .65, g, false);
+  col(-.7, -d / 2 + .65, 4.4, .35);
   box(.9, .7, .45, chrome, 1.2, 1.4, -d / 2 + .6, g, false); box(.92, .12, .47, red, 1.2, 1.8, -d / 2 + .6, g, false);
   for (const x of [.9, 1.5]) { mesh(new THREE.CylinderGeometry(.09, .1, .25, 12), std(0x2a1a12, { r: .2 }), x, 1.15, -d / 2 + .85, g, false); }
   box(.5, .3, .35, chrome, 3.1, 1.2, -d / 2 + .6, g, false);
@@ -132,7 +132,7 @@ export const LUKES = (() => {
   const cm = new THREE.Mesh(new THREE.CircleGeometry(.3, 32), new THREE.MeshStandardMaterial({ map: clk })); cm.position.set(3.9, 2.9, 0); wall.add(cm);
   const frameC = [0x8a6a44, 0x2d2a26, 0xb59a6a];
   for (let i = 0; i < 4; i++) { const fx = 2.0 + (i % 2) * .8, fy = 2.2 + Math.floor(i / 2) * .75; box(.6, .5, .04, std(pick(frameC)), fx, fy, .01, wall, false); box(.48, .38, .02, std(pick([0x7c9a8a, 0xc9b48a, 0x8aa0b8, 0xb07a6a])), fx, fy, .04, wall, false); }
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const fr = new THREE.Group(); fr.position.set(s * (w / 2 - .31), 2.4 + (i % 2) * .3, -2.4 + i * 1.9); fr.rotation.y = -s * PI / 2; g.add(fr); box(.7, .55, .04, std(pick(frameC)), 0, 0, 0, fr, false); box(.56, .42, .02, std(pick([0x7c9a8a, 0xc9b48a, 0x8aa0b8, 0xb07a6a])), 0, 0, .03, fr, false); }
+  for (const s of [-1]) for (let i = 0; i < 3; i++) { const fr = new THREE.Group(); fr.position.set(s * (w / 2 - .31), 2.4 + (i % 2) * .3, -2.4 + i * 1.9); fr.rotation.y = -s * PI / 2; g.add(fr); box(.7, .55, .04, std(pick(frameC)), 0, 0, 0, fr, false); box(.56, .42, .02, std(pick([0x7c9a8a, 0xc9b48a, 0x8aa0b8, 0xb07a6a])), 0, 0, .03, fr, false); }
   wreath(wall, 0, 3.35, .05, .3);
   // pendant lamps
   for (const x of [-3.4, -1.1, 1.2]) {
@@ -156,12 +156,34 @@ export const LUKES = (() => {
     mesh(new THREE.CylinderGeometry(.04, .04, .12, 8), std(0xe6c24a), tx + .02, .85, tz, g, false);
     const tc = g.localToWorld(new V(tx, 0, tz)); colliders.push({ type: 'circle', x: tc.x, z: tc.z, r: .6 });
   }
+  // staircase up to the apartment, with stockings hung on the banister
+  {
+    const stepW = 1.05, sx = 4.63, n = 10, rise = .36, run = .33, wood2 = std(0x5a3a26, { r: .65 }), white = std(0xf1e6cf, { r: .7 });
+    for (let i = 0; i < n; i++) { const h = (i + 1) * rise, z = -.3 - i * run; box(stepW, h, run, wood2, sx, h / 2, z, g); box(stepW + .02, .04, run + .02, std(0x7a2a2a, { r: .9 }), sx, h + .02, z, g, false); }
+    const bx = 4.1, A = new V(bx, 1.25, -.12), B = new V(bx, 3.85, -.3 - 8 * run);
+    box(.14, 1.3, .14, wood2, bx, .65, -.12, g); mesh(SPHERE, wood2, bx, 1.33, -.12, g, false).scale.setScalar(.1);
+    mesh(cylBetween(A, B, .045, .045, 8), wood2, 0, 0, 0, g, false);
+    for (let i = 1; i < 9; i++) { const z = -.3 - i * run, top = A.y + (B.y - A.y) * ((-.12 - z) / (-.12 - B.z)); box(.04, top - i * rise, .04, white, bx, (top + i * rise) / 2, z, g, false); }
+    mesh(new THREE.TubeGeometry(new THREE.LineCurve3(A.clone().add(new V(0, .06, 0)), B.clone().add(new V(0, .06, 0))), 4, .06, 6), WREATH, 0, 0, 0, g, false);
+    for (let i = 0; i <= 30; i++) { const p = A.clone().lerp(B, i / 30).add(new V(-.05, .1, 0)); g.localToWorld(p); addBulb(p, 'warm', { s: .7 }); }
+    box(.3, .18, .08, std(0xb02a3a), bx - .08, 1.15, -.12, g, false);
+    const SC = [[0xb02a3a, 0xf4efe6], [0x2f6b4f, 0xf4efe6], [0xf4efe6, 0xb02a3a], [0xb02a3a, 0x2f6b4f], [0x2f6b4f, 0xe9b43a]];
+    SC.forEach(([c, cuff], i) => {
+      const t = .12 + i * .17, p = A.clone().lerp(B, t), st = new THREE.Group(); st.position.set(bx - .1, p.y - .05, p.z); st.rotation.y = -Math.PI / 2 + (i % 2 ? .15 : -.15); g.add(st);
+      box(.02, .12, .02, DARK, 0, -.02, 0, st, false);
+      box(.24, .12, .1, std(cuff, { r: 1 }), 0, -.12, 0, st, false);
+      box(.2, .38, .09, std(c, { r: 1 }), 0, -.37, 0, st, false);
+      box(.3, .14, .09, std(c, { r: 1 }), .06, -.58, 0, st, false);
+      box(.06, .06, .095, std(cuff, { r: 1 }), -.06, -.4, 0, st, false); box(.06, .06, .095, std(cuff, { r: 1 }), .06, -.3, 0, st, false);
+    });
+    col(sx, -.3 - 4.5 * run, .6, 5 * run + .1);
+  }
   // little diner tree + coat rack
-  { const tg = new THREE.Group(); tg.position.set(4.55, 0, .3); g.add(tg); tg.updateMatrixWorld(true);
+  { const tg = new THREE.Group(); tg.position.set(-4.55, 0, .9); g.add(tg); tg.updateMatrixWorld(true);
     for (let i = 0; i < 3; i++) mesh(new THREE.ConeGeometry(.7 - i * .18, .9, 9), std(0x1b4a33, { flat: true }), 0, .55 + i * .5, 0, tg);
     for (let i = 0; i < 40; i++) { const t = i / 40, a = t * PI * 2 * 4, r = .62 * (1 - t) + .05; const bp = new V(Math.cos(a) * r, .2 + t * 1.6, Math.sin(a) * r); tg.localToWorld(bp); addBulb(bp, 'multi', { s: .8 }); }
     mesh(SPHERE, GOLD, 0, 2.0, 0, tg, false).scale.setScalar(.09);
-    const tc = g.localToWorld(new V(4.55, 0, .3)); colliders.push({ type: 'circle', x: tc.x, z: tc.z, r: .6 }); }
+    const tc = g.localToWorld(new V(-4.55, 0, .9)); colliders.push({ type: 'circle', x: tc.x, z: tc.z, r: .6 }); }
   { mesh(new THREE.CylinderGeometry(.03, .03, 1.8, 6), wood, -1.5, .9, 3.9, g, false); for (const a of [0, 2, 4]) { const hk = box(.3, .03, .03, wood, -1.5 + Math.cos(a) * .12, 1.75, 3.9 + Math.sin(a) * .12, g, false); hk.rotation.y = a; }
     mesh(new THREE.CapsuleGeometry(.13, .5, 4, 8), std(0x6e5a3a), -1.5, 1.35, 4.02, g, false); }
   // light
@@ -172,10 +194,12 @@ export const LUKES = (() => {
     g, w, d, group: g,
     doorWorld: g.localToWorld(new V(0, 0, d / 2 + 2.2)),
     counter: g.localToWorld(new V(-1.1, 0, cz + 1.0)),
+    stockings: g.localToWorld(new V(3.4, 0, -1.3)), banister: g.localToWorld(new V(4.1, 2.2, -1.5)),
     register: g.localToWorld(new V(2.0, 0, cz + 1.0)),
     orn: g.localToWorld(new V(-2.9, 1.45, cz)),
     inside(pos) { const q = g.worldToLocal(pos.clone()); return Math.abs(q.x) < w / 2 - .2 && q.z > -d / 2 && q.z < d / 2 - .2; },
   };
 })();
 SHOPS.lukes = LUKES;
+INDOORS.push({ name: "Inside Luke's", inside: LUKES.inside, toast: "☕ Inside Luke's · no cell phones, please" });
 

@@ -23,33 +23,66 @@ addInteraction({ id: 'lukes', title: "Luke's", pos: L.doorWorld, r: 3.6, prompt:
     await d.say("Luke's", 'The door is open. Walk in: strongest coffee in Connecticut, a strict no-cell-phones rule, and Christmas lights that were very much not the owner’s idea.');
   } });
 
-let mug = null;
-addInteraction({ id: 'coffee', title: "Luke's", pos: L.counter, r: 1.9, prompt: 'Order a coffee',
+import { makeMug, makeSantaBurger } from './food.js';
+
+let served = null; // what's currently on the counter in front of you
+function serve(d, obj, lx) {
+  if (served) L.group.remove(served);
+  served = obj; obj.position.set(lx, 1.08, -1.6 + .22); obj.scale.setScalar(.01); L.group.add(obj);
+  return d.tween(.4, k => obj.scale.setScalar(Math.max(.01, k)));
+}
+addInteraction({ id: 'coffee', title: "Luke's", pos: L.counter, r: 2.0, prompt: 'Order at the counter',
   run: async d => {
     const stools = SEATS.filter(s => s.name === 'a counter stool');
     const st = stools.reduce((a, b) => (a.pos.distanceTo(player.pos) < b.pos.distanceTo(player.pos) ? a : b));
     const lx = L.group.worldToLocal(st.pos.clone()).x;
-    await d.walkTo([L.group.localToWorld(new V(lx, 0, .1))]);
-    sitDown(st);
+    if (player.sitting !== st) { await d.walkTo([L.group.localToWorld(new V(lx, 0, .1))]); sitDown(st); }
     await d.shot(L.group.localToWorld(new V(lx + 1.6, 2.1, -3.0)), L.group.localToWorld(new V(lx, 1.3, -.8)), 1.4);
     COOK.tx = lx; COOK.t = 99; COOK.face = 0;
-    await d.wait(1.6);
-    SFX.pour();
-    if (!mug) {
-      mug = new THREE.Group(); L.group.add(mug);
-      mesh(new THREE.CylinderGeometry(.075, .065, .16, 14), std(0xf4efe6, { r: .4 }), 0, .08, 0, mug, false);
-      mesh(new THREE.CylinderGeometry(.065, .065, .01, 14), std(0x2a160c, { r: .2 }), 0, .155, 0, mug, false);
-      const h = new THREE.Mesh(new THREE.TorusGeometry(.04, .012, 6, 12), std(0xf4efe6, { r: .4 })); h.position.set(.085, .08, 0); h.rotation.y = Math.PI / 2; mug.add(h);
-    }
-    mug.position.set(lx, 1.08, -1.6 + .25); mug.scale.setScalar(.01);
-    await d.tween(.4, k => mug.scale.setScalar(Math.max(.01, k)));
-    const top = L.group.localToWorld(new V(lx, 1.3, -1.35));
-    smoke(top, 10, 0xffffff, { gap: .35, grow: .5, rise: .35, op: .35, life: 2 });
-    d.bubble(COOK.g, "Here. Black. Don't ask for decaf.", 2.8, 2.3);
     await d.wait(1.2);
-    await d.say("Luke's · the counter", 'It arrives scalding, in a mug roughly the size of a flowerpot. There is pie under the glass dome. Refills are free. Small talk is not.');
-    floatIcons(top, '☕', '#fff', 1, { size: .3 });
+    d.bubble(COOK.g, "What'll it be?", 2.2, 2.3);
+    const top = L.group.localToWorld(new V(lx, 1.32, -1.38));
+    let pick = -1;
+    for (let tries = 0; pick < 0; tries++) {
+      const r = await d.choose(['Coffee!Coffee!Coffee!', 'Candy cane coffee', 'Santa Burger', 'Just looking'], { who: 'The Night Cook', text: true,
+        prompt: tries ? 'Anything from the actual menu?' : "What'll it be? Pick from the menu, or just tell me.", placeholder: 'e.g. a santa burger please' });
+      if (typeof r === 'number') pick = r;
+      else { const t = r.text.toLowerCase();
+        pick = /santa|burger|food|hungry|eat/.test(t) ? 2 : /candy|cane|peppermint|special|festive/.test(t) ? 1 : /coffee|cup|java|caffeine|black|refill/.test(t) ? 0 : /nothing|look|browse|no thanks|later/.test(t) ? 3 : -1;
+        if (pick < 0) { d.bubble(COOK.g, tries ? "It's a diner. Coffee, burgers, pie." : "We don't do that here.", 2.4, 2.3); SFX.tick(); await d.wait(1.2); if (tries >= 2) pick = 3; } }
+    }
+    if (pick === 0) {
+      SFX.pour(); await serve(d, makeMug(false), lx);
+      smoke(top, 10, 0xffffff, { gap: .35, grow: .5, rise: .35, op: .35, life: 2 });
+      d.bubble(COOK.g, "Black. Don't ask for decaf.", 2.6, 2.3);
+      await d.say("Luke's · the counter", 'It arrives scalding, in a mug roughly the size of a flowerpot. Refills are free. Small talk is not.');
+    } else if (pick === 1) {
+      SFX.pour(); await d.wait(.6); SFX.sparkle(); await serve(d, makeMug(true), lx);
+      smoke(top, 8, 0xffffff, { gap: .4, grow: .45, rise: .35, op: .3, life: 2 });
+      floatIcons(top.clone().add(new V(0, .2, 0)), '✦', '#ff9aa8', 5, { size: .18, spread: .3 });
+      d.bubble(COOK.g, "Seasonal. Don't make it a thing.", 2.6, 2.3);
+      await d.say("Luke's · the counter", 'Candy cane coffee: peppermint, a cloud of whipped cream and a whole candy cane hooked over the rim. It tastes exactly like December.');
+    } else if (pick === 2) {
+      SFX.sizzle(2.4); d.bubble(COOK.g, 'One Santa Burger, coming up.', 2.4, 2.3);
+      smoke(L.group.localToWorld(new V(1.2, 1.6, -4.0)), 10, 0xf0e8e0, { gap: .25, grow: .9, rise: .6 });
+      await d.wait(2.4);
+      await serve(d, makeSantaBurger(), lx); SFX.clink();
+      await d.shot(L.group.localToWorld(new V(lx + .5, 1.75, -2.5)), L.group.localToWorld(new V(lx, 1.15, -1.38)), 1.2);
+      floatIcons(top, '♥', '#ff8fb1', 4, { size: .18, spread: .3 });
+      await d.say("Luke's · the counter", 'The Santa Burger: a cream cheese beard, a ketchup hat and two little olive eyes. It should not work. It absolutely works.');
+      await d.say('', 'It is a holiday tradition in Stars Hollow, and nobody is quite sure who started it.');
+    } else {
+      d.bubble(COOK.g, 'Take your time. Pie is on the counter.', 2.6, 2.3);
+      await d.wait(1.6);
+    }
     COOK.t = 2;
+  } });
+
+addInteraction({ id: 'stockings', title: "Luke's", pos: L.stockings, r: 1.7, prompt: 'Look at the stockings on the banister',
+  run: async d => {
+    await d.shot(L.group.localToWorld(new V(2.6, 2.0, .9)), L.banister, 1.4);
+    SFX.windChime();
+    await d.say("Luke's · the stairs", 'Stockings hung on the banister instead of a chimney, the Stars Hollow way. Up these stairs is the apartment; down here, the garland is doing its best.');
   } });
 
 addInteraction({ id: 'register', title: "Luke's", pos: L.register, r: 1.5, prompt: 'Read the sign by the register',

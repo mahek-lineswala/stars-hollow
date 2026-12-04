@@ -11,7 +11,7 @@ import { POND } from '../places/pond/building.js';
 export const NPCS = [], npcCols = [];
 export const SKINS = [0xf1c7a5, 0xd9a47e, 0xa86f4c, 0x7a4b31, 0xeec1a0];
 export function person(o) {
-  const g = new THREE.Group(); scene.add(g); g.scale.setScalar(o.scale || 1);
+  const g = new THREE.Group(); scene.add(g); g.scale.setScalar(o.scale || 1); g.userData.dynamic = true;
   const M = c => std(c, { r: .8 });
   const body = new THREE.Group(); g.add(body);
   mesh(new THREE.CapsuleGeometry(.3, .42, 6, 14), M(o.coat), 0, 1.18, 0, body);
@@ -53,7 +53,7 @@ export function addNPC(n, talk, r = 2.3) {
   return n;
 }
 export function makeDog(color) {
-  const g = new THREE.Group(); scene.add(g); const M = std(color, { r: .9 });
+  const g = new THREE.Group(); scene.add(g); g.userData.dynamic = true; const M = std(color, { r: .9 });
   box(.26, .24, .62, M, 0, .42, 0, g); box(.28, .2, .4, std(0xb02a3a, { r: .9 }), 0, .46, -.02, g, false);
   const head = box(.22, .22, .26, M, 0, .62, .38, g); box(.12, .1, .14, M, 0, .58, .55, g, false);
   for (const s of [-1, 1]) box(.06, .14, .08, std(0x4a3222), s * .09, .76, .34, g, false);
@@ -83,7 +83,7 @@ export const CAROL = [];
 }
 // --- busker by the bookshop
 {
-  const a = deg(43), r = 23.2, n = person({ coat: 0x5a4a3a, len: .4, hat: 'beanie', hatC: 0x2f3a5a, pom: 0x2f3a5a, hair: 0x2a1d18, skin: SKINS[3], legs: 0x2b3655, scarf: 0x8a6a44, mitts: 0x3a3a40 });
+  const a = deg(33), r = 23.2, n = person({ coat: 0x5a4a3a, len: .4, hat: 'beanie', hatC: 0x2f3a5a, pom: 0x2f3a5a, hair: 0x2a1d18, skin: SKINS[3], legs: 0x2b3655, scarf: 0x8a6a44, mitts: 0x3a3a40 });
   n.g.position.set(Math.sin(a) * r, 0, Math.cos(a) * r); n.g.rotation.y = a + PI; n.kind = 'busk';
   const gt = new THREE.Group(); gt.position.set(-.05, 1.1, .33); gt.rotation.z = .9; n.body.add(gt);
   mesh(new THREE.CylinderGeometry(.22, .22, .1, 16).rotateX(PI / 2), std(0xa8682e, { r: .5 }), 0, -.1, 0, gt, false);

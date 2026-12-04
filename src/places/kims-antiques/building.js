@@ -12,7 +12,7 @@ shop('kims', 102, { w: 7.2, d: 6.8, h: 5.6, color: 0xd6b76a, roof: 'front', rh: 
 export const ROCKER = (() => {
   const K = SHOPS.kims, g = new THREE.Group(); g.position.set(-2.1, .5, K.d / 2 + 1.1); g.rotation.y = .5; K.group.add(g);
   const wood = std(0x6b4026, { r: .7 }), cush = std(0xb02a3a, { r: .9 });
-  const rock = new THREE.Group(); g.add(rock);
+  const rock = new THREE.Group(); g.add(rock); g.userData.dynamic = true;
   box(.6, .06, .55, wood, 0, .42, 0, rock); box(.56, .06, .5, cush, 0, .47, 0, rock, false);
   box(.6, .75, .06, wood, 0, .82, -.26, rock);
   for (const s of [-1, 1]) { const r = new THREE.Mesh(new THREE.TorusGeometry(.6, .03, 4, 16, .9), wood); r.rotation.set(0, PI / 2, PI * 1.5 - .45); r.position.set(s * .27, .62, .05); rock.add(r);

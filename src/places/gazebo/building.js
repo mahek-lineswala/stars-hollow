@@ -87,7 +87,7 @@ export function ribbon(curve, width, droop = .1, segs = 22) {
   mesh(SPHERE, std(0x5a4a2a, { m: .6 }), 0, eaveY - 1.02, 0, g, false).scale.setScalar(.07);
   box(.04, .9, .04, DARK, 0, eaveY - .1, 0, g, false);
   box(.36, .12, .12, BOWRED, 0, eaveY - .5, 0, g, false);
-  G.GAZ_BELL = bell;
+  G.GAZ_BELL = bell; bell.userData.dynamic = true;
   // stairs with railings, lit newel posts, planters
   for (let i = 0; i < 3; i++) { box(3.0, GAZ_TOP - i * .28, .5, white, 0, (GAZ_TOP - i * .28) / 2, 4.3 + i * .48, scene); box(2.9, .04, .3, SNOW, 0, GAZ_TOP - i * .28 + .02, 4.38 + i * .48, scene, false); }
   for (const s of [-1, 1]) {

@@ -27,3 +27,5 @@ export const moonGroup = new THREE.Group(); sky.add(moonGroup);
   halo.scale.setScalar(120); halo.position.copy(dir); moonGroup.add(halo);
 }
 
+
+sky.userData.dynamic = true; // follows the camera

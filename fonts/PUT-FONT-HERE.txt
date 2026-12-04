@@ -1,0 +1,4 @@
+Optional: the "Stars Hollow" heading uses OPTI Amadeus Solid if you put it here.
+Download it yourself (free for personal use) and name it OPTIAmadeus-Solid.otf (or .ttf).
+For play.html, put the same file in a "fonts" folder next to play.html.
+Without it, the heading uses Cormorant Garamond (a free Google Font).

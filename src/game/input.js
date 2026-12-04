@@ -9,9 +9,10 @@ import { canvas } from '../core/engine.js';
 /* ============================ INPUT ============================ */
 export const keys = {};
 addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
   if (e.repeat) return; keys[e.code] = true;
   if (G.state !== 'play') { if ((e.code === 'Enter' || e.code === 'Space') && G.state === 'title') start(); return; }
-  if (D.active) { if (['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); D.advance(); } if (e.code === 'Escape') D.skip(); return; }
+  if (D.active) { if (['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); D.advance(); } if (e.code === 'Escape') D.skip(); if (/^Digit[1-9]$/.test(e.code)) D.pick(+e.code.slice(5) - 1); return; }
   if (cardOpen) { if (['KeyE', 'Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); closeCard(); } return; }
   if (e.code === 'KeyE' || e.code === 'Enter') { e.preventDefault(); act(); }
   if (e.code === 'Space') { e.preventDefault(); jump(); }

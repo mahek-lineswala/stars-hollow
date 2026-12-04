@@ -66,3 +66,5 @@ export function setOutfit(i, fx) {
   if (fx) { burst(player.pos.clone().add(new V(0, 1.2, 0)), o.coat, 40, 2.5); AudioSys.chime(); }
 }
 
+
+player.g.userData.dynamic = true; player.blob.userData.dynamic = true;

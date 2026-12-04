@@ -31,7 +31,7 @@ export const D = {
   },
   end() {
     this.active = false; this.mode = null; this.auto = null; this.tweens.length = 0;
-    this.hideCaption(); for (const b of this.bubbles) b.el.remove(); this.bubbles.length = 0;
+    this.hideCaption(); $('choices').classList.remove('show'); this._pick = null; for (const b of this.bubbles) b.el.remove(); this.bubbles.length = 0;
     document.body.classList.remove('scene'); player.g.visible = true; this.justEnded = 1.2;
     const cb = this.onEnd; this.onEnd = null; cb && cb();
   },
@@ -158,6 +158,28 @@ export const D = {
       requestAnimationFrame(tick);
     });
   },
+  /** Ask a question with clickable choices (or keys 1-9). With `text: true` the player can also type
+   *  an answer. Resolves with the chosen index, or { text } when they typed something. */
+  choose(options, { prompt = '', who = '', text = false, placeholder = 'Or type anything…' } = {}) {
+    const box = $('choices'); box.innerHTML = '';
+    $('capWho').textContent = who; $('capWho').style.display = who ? '' : 'none';
+    $('capText').textContent = prompt; $('caption').classList.add('show'); this._typing = null;
+    return new Promise((res, rej) => {
+      const done = v => { box.classList.remove('show'); box.innerHTML = ''; this._pick = null; SFX.tick(); res(v); };
+      options.forEach((o, i) => { const b = document.createElement('button'); b.className = 'choice'; const k = document.createElement('kbd'); k.textContent = i + 1; b.append(k, document.createTextNode(' ' + o)); b.onclick = e => { e.stopPropagation(); done(i); }; box.appendChild(b); });
+      if (text) {
+        const f = document.createElement('form'); f.className = 'chooseText';
+        const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = placeholder; inp.maxLength = 80; inp.autocomplete = 'off';
+        const go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Ask';
+        f.append(inp, go); f.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (v) done({ text: v }); };
+        inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') this.skip(); });
+        box.appendChild(f); setTimeout(() => inp.focus(), 60);
+      }
+      box.classList.add('show'); this._pick = i => { if (i < options.length) done(i); };
+      const tick = () => { if (this.aborted) { box.classList.remove('show'); this._pick = null; return rej(ABORT); } if (this._pick) requestAnimationFrame(tick); }; tick();
+    });
+  },
+  pick(i) { this._pick && this._pick(i); },
   hideCaption() { $('caption').classList.remove('show'); this._typing = null; },
   /** Speech bubble above a 3D object for `dur` seconds (doesn't block). */
   bubble(obj, text, dur = 3, yOff = 2.5) {

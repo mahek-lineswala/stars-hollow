@@ -52,3 +52,5 @@ export const sleigh = { g: new THREE.Group(), s: 1.2, r: 19.5, legs: [] };
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
 }
 
+
+sleigh.g.userData.dynamic = true;

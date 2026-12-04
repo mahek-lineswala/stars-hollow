@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { D } from '../interactions/director.js';
+import { INDOORS } from '../core/state.js';
 import { player } from '../characters/player.js';
 import { G, colliders, heightAt, interactables, lightSpots } from '../core/state.js';
 import { cardOpen, openCard, toast } from '../ui/ui.js';
@@ -26,22 +27,13 @@ export function act() {
   if (it.npc) it.npc.face = 6;
   if (it.run) D.run(d => it.run(d, it));
 }
-export function collect(o) {
-  o.found = true; G.found++; o.t = 0;
-  burst(o.g.position, o.col, 50, 3.5); AudioSys.chime();
-  document.querySelectorAll('#orn .o')[o.i].classList.add('on');
-  document.querySelectorAll('#orn .o')[o.i].style.background = '#' + o.col.getHexString();
-  $('ornCount').textContent = `${G.found}/6`;
-  if (G.found < 6) toast(`✦ Ornament found — ${G.found} of 6`);
-  else toast('✦ All 6 found! Head to the big tree on the green', 5000);
-}
 export function lightTree() {
   G.treeLit = true; G.lightingT = 0; AudioSys.fanfare(); toast('🎄 Merry Christmas, Stars Hollow!', 5000);
   const ti = interactables.find(i => i.id === 'tree'); ti.prompt = 'Admire the town tree';
 }
 
 export function zoneName(p) {
-  if (LUKES.inside(p)) return "Inside Luke's";
+  for (const r of INDOORS) if (r.inside(p)) return r.name;
   for (const it of interactables) if (['lukes', 'dooses', 'books', 'patty', 'kims', 'theater', 'church', 'als', 'soda', 'lorelai'].includes(it.id) && Math.hypot(p.x - it.pos.x, p.z - it.pos.z) < 4.2) return it.title;
   if (Math.hypot(p.x - POND.x, p.z - POND.z) < 8) return 'The Pond';
   const r = Math.hypot(p.x, p.z);
@@ -55,6 +47,7 @@ export function zoneName(p) {
 /* ---- collisions ---- */
 export function resolve(p, rad) {
   for (const c of colliders) {
+    if (c.off) continue;
     if (c.type === 'circle') {
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + rad;
       if (d < m && d > 1e-5) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; }

@@ -1,15 +1,16 @@
+import { SHOPS } from '../world/kit.js';
 import { D } from '../interactions/director.js';
+import { INDOORS } from '../core/state.js';
 import { $, PI, R, V, clamp, isTouch } from '../core/utils.js';
 import { G, SEATS, heightAt, iceZones, interactables, occluders, walkable } from '../core/state.js';
 import { cardOpen, openCard, setZone, toast } from '../ui/ui.js';
 import { cam, joy, keys } from './input.js';
 import { player, setOutfit } from '../characters/player.js';
-import { camOffset, collect, introFrom, lightTree, ray, resolve, sitDown, standUp, start, updatePool, zoneName } from './logic.js';
+import { camOffset, introFrom, lightTree, ray, resolve, sitDown, standUp, start, updatePool, zoneName } from './logic.js';
 import { sleigh } from '../characters/sleigh.js';
 import { NPCS, npcCols, updateNPCs } from '../characters/npcs.js';
 import { AudioSys } from '../audio/audio.js';
 import { burst, footprint, puffs, updateSparkles, updateFloaters } from '../fx/effects.js';
-import { ornaments } from './ornaments.js';
 import { buildBulbs, treeBulbs, updateBulbs } from '../core/bulbs.js';
 import { TREE, starHalo, starMat, treeLight } from '../places/town-tree/building.js';
 import { camera, composer, scene } from '../core/engine.js';
@@ -92,17 +93,6 @@ export function update(dt) {
   { const fwd = new V(Math.sin(sleigh.g.rotation.y), 0, Math.cos(sleigh.g.rotation.y)); [1.0, -.6, -2.2].forEach((o, i) => { sleigh.cols[i].x = sx + fwd.x * o; sleigh.cols[i].z = sz + fwd.z * o; }); }
   bellT -= dt; if (bellT < 0) { bellT = R(.12, .3); const d = Math.hypot(sx - player.pos.x, sz - player.pos.z); if (G.state !== 'loading') AudioSys.bell(clamp(1 - d / 26, 0, 1)); }
 
-  // ---------------- ornaments ----------------
-  for (const o of ornaments) {
-    if (!o.found) {
-      o.g.position.y = o.base + Math.sin(G.clock * 2 + o.i) * .15; o.g.rotation.y += dt * 1.2;
-      if (G.state === 'play' && o.g.position.distanceTo(tmpV.copy(player.pos).add(new V(0, 1, 0))) < 1.5) collect(o);
-    } else if (o.g.visible) {
-      o.t += dt; o.g.position.y += dt * 3; o.g.scale.setScalar(Math.max(0.001, 1 - o.t * 1.4)); o.g.rotation.y += dt * 10;
-      if (o.t > .75) o.g.visible = false;
-    }
-  }
-
   // ---------------- tree lighting ceremony ----------------
   if (G.lightingT >= 0) {
     G.lightingT += dt;
@@ -120,10 +110,9 @@ export function update(dt) {
   G.nearest = null;
   if (G.state === 'play' && !D.active) {
     let best = 1;
-    for (const it of interactables) { const d = Math.hypot(player.pos.x - it.pos.x, player.pos.z - it.pos.z) / it.r; if (d < best) { best = d; G.nearest = it; } }
+    for (const it of interactables) { const raw = Math.hypot(player.pos.x - it.pos.x, player.pos.z - it.pos.z) / it.r; if (raw >= 1) continue; const d = raw - (it.priority || 0); if (d < best) { best = d; G.nearest = it; } }
     if (player.sitting) G.nearest = { id: 'stand', prompt: 'Stand up' };
-    if (G.nearest && G.nearest.id === 'tree' && G.found === 6 && !G.treeLit) $('promptText').textContent = 'Light the town tree';
-    else if (G.nearest) $('promptText').textContent = G.nearest.prompt;
+    if (G.nearest) $('promptText').textContent = G.nearest.prompt;
     $('prompt').classList.toggle('show', !!G.nearest && !cardOpen);
     $('actBtn').classList.toggle('show', isTouch && (!!G.nearest || cardOpen));
     $('actBtn').textContent = cardOpen ? 'OK' : 'Look';
@@ -157,8 +146,8 @@ export function update(dt) {
     }
   }
   sky.position.copy(camera.position);
-  { const inL = G.state === 'play' && LUKES.inside(player.pos); snowMat.uniforms.uOp.value += ((inL ? 0 : 1) - snowMat.uniforms.uOp.value) * Math.min(1, dt * 4);
-    if (inL && !wasInLukes) toast("☕ Inside Luke's · no cell phones, please"); wasInLukes = inL; }
+  { const room = G.state === 'play' ? INDOORS.find(r => r.inside(player.pos)) : null; snowMat.uniforms.uOp.value += ((room ? 0 : 1) - snowMat.uniforms.uOp.value) * Math.min(1, dt * 4);
+    if (room && room !== wasInLukes && !D.active) toast(room.toast); wasInLukes = room || false; }
   if (G.GAZ_BELL) G.GAZ_BELL.rotation.z = Math.sin(G.clock * 1.1) * .05;
   if (G.SIGN_SWING) G.SIGN_SWING.rotation.x = Math.sin(G.clock * 1.3) * .05;
   { const inside = G.state === 'play' && Math.hypot(player.pos.x, player.pos.z) < 4.6 && camera.position.y > 3.2; for (const m of GAZ_FADE) { m.opacity += ((inside ? .18 : 1) - m.opacity) * Math.min(1, dt * 5); m.depthWrite = m.opacity > .95; } }
@@ -177,8 +166,6 @@ export function beginPlay() {
   $('hud').classList.remove('hidden');
   $('lower').classList.remove('hidden');
   setTimeout(() => $('lower').classList.add('hidden'), 3500);
-  setTimeout(() => !cardOpen && openCard('Town Notice', 'The Ornaments Have Gone Missing',
-    "Last night's snowstorm scattered the ornaments for the town tree all over Stars Hollow. Find all six (they glow, you can't miss them), then head to the big tree on the green to light it up. Merry Christmas! — The Selectman's Office", '📜', "I'm on it"), 2600);
   setTimeout(() => $('hint').style.opacity = 0, 16000);
   if (isTouch) $('hint').innerHTML = 'left thumb: walk · right side: look';
 }
@@ -198,6 +185,5 @@ export async function boot() {
   requestAnimationFrame(loop);
   setTimeout(() => { $('loader').classList.add('hidden'); $('title').classList.remove('hidden'); G.state = 'title'; }, 600);
 }
-window.__game = { D, interactables, sitDown, SEATS, NPCS, setOutfit, LUKES, player, cam, get state() { return G.state; }, start, ornaments, collect, lightTree, setFound: n => { G.found = n; } };
-boot();
+window.__game = { get BOOK() { return SHOPS.books; }, D, interactables, sitDown, SEATS, NPCS, setOutfit, LUKES, player, cam, get state() { return G.state; }, start, lightTree, setFound: n => { G.found = n; } };
 

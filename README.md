@@ -24,7 +24,10 @@ src/
   world/                  sky, lighting, ground, lamps, trees, building kit (building(), shop(), house())
   places/                 ONE FOLDER PER PLACE
     index.js              builds every place (add new places here)
-    lukes/                building.js (shell, interior, sign) + interaction.js (sign, coffee, register)
+    lukes/                building.js (shell, interior, stairs + stockings), food.js (Santa Burger, candy cane coffee),
+                          interaction.js (sign, order menu, register, stockings)
+    bookshop/             building.js (big walk-in shop, shelves, sections), books.js (curated shelves + moods),
+                          interaction.js (cat, browse any section, bookseller recommendations)
     gazebo/               building.js + interaction.js (360 orbit, then first-person view)
     green/                props.js (snowman, benches) + interaction.js (the snowman hug)
     town-tree/            the big tree + lighting ceremony
@@ -34,8 +37,8 @@ src/
   interactions/           director.js (camera shots, subtitles, bubbles, tweens), helpers.js
   audio/                  audio.js (music, music box), sfx.js (all synthesized sound effects)
   fx/                     snow, sparkles, hearts/notes/steam floaters, footprints
-  ui/                     cards, toasts, wardrobe
-  game/                   input, game logic, ornaments quest, main loop, interactables list
+  ui/                     cards, toasts, wardrobe, book-browser.js (open-book panel + Open Library API)
+  game/                   input, game logic, main loop, interactables list
 ```
 
 ## Adding something new
@@ -66,3 +69,15 @@ Then import it in `src/game/interactables.js`.
 **Director toolbox** (`d` in every script): `walkTo([points])`, `face(point)`, `shot(camPos, lookAt, secs)`, `orbit(center, radius, height, fromAngle, toAngle, secs)`, `follow(object, offset)`, `pov()`, `say(speaker, text)`, `bubble(object, text, secs)`, `tween(secs, t => ...)`, `every((dt, t) => done?)`, `wait(secs)`, `waitKey()`.
 
 **Sounds** live in `audio/sfx.js`. They're all synthesized, so add a function there and call `SFX.yourSound()`.
+
+## Books & the Open Library API
+Each bookshop section has a hand-picked shelf in `src/places/bookshop/books.js` (title, author, year, short blurb). Add books there.
+When you're online, the browser also pulls covers and extra "More like this" titles from the free Open Library API
+(`openlibrary.org/subjects/<subject>.json` and `search.json`). No key is needed, and it falls back to the shop's own shelf when offline.
+Note: the claude.ai preview link blocks outside requests, so live Open Library picks only show up in `play.html` / `npm run dev`.
+
+## The "Stars Hollow" heading font
+The title heading uses **Cormorant Garamond** (a free Google Font), styled with a soft glow.
+If you own or download **OPTI Amadeus Solid** (closer to the show's logo, free for personal use), save it as
+`fonts/OPTIAmadeus-Solid.otf` (or `.ttf`) next to `play.html`, and in `public/fonts/` for `npm run dev`.
+The heading picks it up automatically. Only the "Stars Hollow" heading uses it.
