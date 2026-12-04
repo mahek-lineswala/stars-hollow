@@ -41,6 +41,8 @@ export const SFX = {
   phoneRing(n = 2) { const t = now(); for (let r = 0; r < n; r++) for (let i = 0; i < 20; i++) { const tt = t + r * 1.4 + i * .045; tone(i % 2 ? 1300 : 1600, tt, { type: 'square', d: .035, v: .035, rev: false }); } },
   windChime() { const t = now(); [84, 88, 91, 93, 96, 89].forEach(m => tone(mtof(m), t + rnd(0, 1.6), { d: 2.2, v: .06 })); },
   pour() { const t = now(); for (let i = 0; i < 40; i++) noise(t + i * .03, { f: 600 + i * 22, q: 6, d: .05, v: .05 }); tone(180, t, { glide: 2, d: 1.2, v: .02 }); },
+  honk() { const t = now(); for (const [dt, d] of [[0, .14], [.22, .4]]) { tone(392, t + dt, { type: 'square', a: .01, d, v: .05, rev: false }); tone(494, t + dt, { type: 'square', a: .01, d, v: .04, rev: false }); } },
+  engine(dur = 2) { const t = now(); for (let i = 0; i < dur * 18; i++) noise(t + i / 18, { f: 90 + i * 1.5, q: 2, type: 'lowpass', d: .07, v: i % 5 === 0 ? .2 : .12 }); tone(55, t, { type: 'sawtooth', a: .25, d: dur, v: .03, glide: 1.6 }); },
   clink() { const t = now(); tone(3200, t, { d: .25, v: .08 }); tone(4700, t, { d: .18, v: .05 }); },
   boop(i = 0) { const t = now(); tone(520 * Math.pow(1.19, i), t, { glide: 1.5, d: .14, v: .14, type: 'triangle' }); },
   squeak() { const t = now(); tone(900, t, { glide: 1.8, d: .12, v: .08, type: 'sine' }); tone(1350, t + .1, { glide: 1.6, d: .12, v: .07 }); },

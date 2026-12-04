@@ -16,6 +16,7 @@ import { TREE, starHalo, starMat, treeLight } from '../places/town-tree/building
 import { camera, composer, scene } from '../core/engine.js';
 import { sky } from '../world/sky.js';
 import { LUKES } from '../places/lukes/building.js';
+import { houseTick } from '../places/gilmore-house/interaction.js';
 import { snowMat, updateSnow } from '../fx/snow.js';
 import { GAZ_FADE } from '../places/gazebo/building.js';
 import { POOL, moon } from '../world/lighting.js';
@@ -148,6 +149,7 @@ export function update(dt) {
   sky.position.copy(camera.position);
   { const room = G.state === 'play' ? INDOORS.find(r => r.inside(player.pos)) : null; snowMat.uniforms.uOp.value += ((room ? 0 : 1) - snowMat.uniforms.uOp.value) * Math.min(1, dt * 4);
     if (room && room !== wasInLukes && !D.active) toast(room.toast); wasInLukes = room || false; }
+  houseTick(dt);                       // Gilmore house: doors + dollhouse camera
   if (G.GAZ_BELL) G.GAZ_BELL.rotation.z = Math.sin(G.clock * 1.1) * .05;
   if (G.SIGN_SWING) G.SIGN_SWING.rotation.x = Math.sin(G.clock * 1.3) * .05;
   { const inside = G.state === 'play' && Math.hypot(player.pos.x, player.pos.z) < 4.6 && camera.position.y > 3.2; for (const m of GAZ_FADE) { m.opacity += ((inside ? .18 : 1) - m.opacity) * Math.min(1, dt * 5); m.depthWrite = m.opacity > .95; } }

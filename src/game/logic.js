@@ -34,6 +34,8 @@ export function lightTree() {
 
 export function zoneName(p) {
   for (const r of INDOORS) if (r.inside(p)) return r.name;
+  if (p.x > 30.5 && p.x < 58 && p.z > 38 && p.z < 66) return 'The Gilmore House';
+  if (p.x > 18 && p.x < 34 && p.z > 48 && p.z < 53) return 'The Lane to the Gilmores';
   for (const it of interactables) if (['lukes', 'dooses', 'books', 'patty', 'kims', 'theater', 'church', 'als', 'soda', 'lorelai'].includes(it.id) && Math.hypot(p.x - it.pos.x, p.z - it.pos.z) < 4.2) return it.title;
   if (Math.hypot(p.x - POND.x, p.z - POND.z) < 8) return 'The Pond';
   const r = Math.hypot(p.x, p.z);
