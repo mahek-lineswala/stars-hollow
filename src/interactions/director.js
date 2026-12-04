@@ -33,6 +33,7 @@ export const D = {
     this.active = false; this.mode = null; this.auto = null; this.tweens.length = 0;
     this.hideCaption(); $('choices').classList.remove('show'); this._pick = null; for (const b of this.bubbles) b.el.remove(); this.bubbles.length = 0;
     document.body.classList.remove('scene'); player.g.visible = true; this.justEnded = 1.2;
+    { const f = $('fade'); f.style.transition = 'opacity .5s ease'; f.style.opacity = 0; }
     const cb = this.onEnd; this.onEnd = null; cb && cb();
   },
   /** Esc: abort the current scene. */
@@ -189,4 +190,8 @@ export const D = {
     return this.wait(Math.min(dur, .6)).catch(() => {});
   },
   sound(name, ...a) { SFX[name] && SFX[name](...a); },
+  /** Put the camera exactly here this frame (for cameras a script drives itself, e.g. the sleigh ride). */
+  place(pos, look) { this.mode = 'shot'; const c = this.cam; c.from.copy(pos); c.to.copy(pos); c.lookFrom.copy(look); c.lookTo.copy(look); c.t = c.dur = 1; },
+  /** Fade the screen to black (to = 1) or back (to = 0). Used to hide teleports. */
+  fade(to = 1, dur = .6) { const el = $('fade'); el.style.transition = `opacity ${dur}s ease`; el.style.opacity = to; return this.wait(dur); },
 };

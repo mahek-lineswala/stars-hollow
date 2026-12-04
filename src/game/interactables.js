@@ -11,6 +11,8 @@ import '../places/als-pancake-world/interaction.js';
 import '../places/soda-shoppe/interaction.js';
 import '../places/lukes/interaction.js';
 import '../places/gilmore-house/interaction.js';
+import '../places/dragonfly-inn/interaction.js';
+import '../places/sleigh-rides/interaction.js';
 import '../places/gazebo/interaction.js';
 import '../places/town-tree/interaction.js';
 import '../places/green/interaction.js';

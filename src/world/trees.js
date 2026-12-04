@@ -4,7 +4,7 @@ import { cylBetween, std } from '../core/materials.js';
 import { PI, R, V, deg, rand } from '../core/utils.js';
 import { scene } from '../core/engine.js';
 import { addBulb } from '../core/bulbs.js';
-import { colliders, inGilmoreLot, walkable } from '../core/state.js';
+import { colliders, inGilmoreLot, inLot, walkable } from '../core/state.js';
 
 export const BARK = std(0x3b2b25, { r: 1 });
 export function bareTree(x, z, s = 1, pal = 'warm') {
@@ -51,7 +51,7 @@ for (const a of [37, 62, 88, 115, 141, 168, 191, 222, 243, 268]) { const r = 23.
     const x = R(-130, 130), z = R(-130, 150);
     if (walkable(x, z) && !(Math.hypot(x, z) > 37 && Math.hypot(x, z) < 44 && rand() < .3)) continue;
     if (Math.abs(x) < 6 && z < -20) continue;
-    if (inGilmoreLot(x, z, 3.5)) continue;           // keep the Gilmore lane + yard clear
+    if (inGilmoreLot(x, z, 3.5) || inLot(x, z, 3.5)) continue;           // keep the Gilmore lane + yard clear
     if (Math.abs(x) < 24 && z > 20 && z < 96) continue;
     if (walkable(x, z) && (Math.hypot(x + 27.6, z - 19.3) < 9 || Math.abs(x) < 20)) continue;
     let ok = true; for (const p of pts) if ((p.x - x) ** 2 + (p.z - z) ** 2 < 9) { ok = false; break; } if (!ok) continue;

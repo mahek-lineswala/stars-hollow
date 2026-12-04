@@ -10,6 +10,8 @@ import './als-pancake-world/building.js';
 import './soda-shoppe/building.js';
 import './lukes/building.js';
 import './gilmore-house/building.js';
+import './dragonfly-inn/building.js';
+import './sleigh-rides/building.js';
 import './main-street/houses.js';
 import './gazebo/building.js';
 import './town-tree/building.js';

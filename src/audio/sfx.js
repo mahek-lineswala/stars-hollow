@@ -62,4 +62,19 @@ export const SFX = {
   fanfare() { AudioSys.fanfare(); },
   sparkle() { const t = now(); for (let i = 0; i < 7; i++) tone(mtof(88 + Math.floor(rnd(0, 12))), t + i * .06, { d: .5, v: .05 }); },
   hop(i) { this.boop(i); },
+  /** Sleigh bells jingling for `dur` seconds (only in scenes, e.g. the sleigh ride). */
+  jingle(dur = 1, v = 1) { const t = now(); for (let i = 0; i < dur * 9; i++) for (let k = 0; k < 2; k++) tone(rnd(2600, 4400), t + i / 9 + rnd(0, .05), { d: .09, v: .035 * v, rev: k === 0 }); },
+  hoof(dur = 1) { const t = now(); for (let i = 0; i < dur * 4.6; i++) noise(t + i / 4.6 + (i % 2) * .06, { f: 420, q: 3, d: .05, v: .16 }); },
+  /** Front-desk bell: one bright ding. */
+  ding() { const t = now(); tone(2794, t, { d: 1.4, v: .14 }); tone(4186, t, { d: .7, v: .05 }); tone(5588, t + .005, { d: .4, v: .03 }); },
+  /** Wood fire crackling for `dur` seconds. */
+  crackle(dur = 3) { const t = now(); for (let i = 0; i < dur * 14; i++) noise(t + rnd(0, dur), { f: rnd(1800, 5200), q: 4, d: rnd(.01, .04), v: rnd(.04, .14) }); noise(t, { f: 300, q: .5, a: .4, d: dur, v: .05, type: 'lowpass' }); },
+  /** Gavel knocks on the meeting table. */
+  gavel(n = 1) { const t = now(); for (let i = 0; i < n; i++) { noise(t + i * .28, { f: 700, q: 2, d: .07, v: .5 }); tone(160, t + i * .28, { d: .12, v: .18, glide: .6, rev: false }); } },
+  /** Crowd murmur (many low voices) for `dur` seconds. */
+  murmur(dur = 2, v = 1) { const t = now(); for (let i = 0; i < dur * 10; i++) noise(t + rnd(0, dur), { f: rnd(250, 700), q: 6, a: .06, d: rnd(.12, .3), v: .05 * v }); },
+  /** Applause for `dur` seconds. */
+  applause(dur = 2.5, v = 1) { const t = now(); for (let i = 0; i < dur * 70; i++) { const k = i / (dur * 70); noise(t + k * dur + rnd(0, .02), { f: rnd(1500, 4000), q: 1.5, d: .03, v: .09 * v * Math.min(1, (1 - k) * 3) }); } },
+  /** Lid lifting off a pot + bubbling. */
+  bubble(dur = 2) { const t = now(); for (let i = 0; i < dur * 8; i++) tone(rnd(300, 700), t + rnd(0, dur), { d: .06, v: .04, glide: 1.8, rev: false }); },
 };

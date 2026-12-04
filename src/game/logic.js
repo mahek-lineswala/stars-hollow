@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { D } from '../interactions/director.js';
-import { INDOORS } from '../core/state.js';
+import { INDOORS, inLot } from '../core/state.js';
 import { player } from '../characters/player.js';
 import { G, colliders, heightAt, interactables, lightSpots } from '../core/state.js';
 import { cardOpen, openCard, toast } from '../ui/ui.js';
@@ -34,6 +34,7 @@ export function lightTree() {
 
 export function zoneName(p) {
   for (const r of INDOORS) if (r.inside(p)) return r.name;
+  { const lot = inLot(p.x, p.z); if (lot) return lot.name; }
   if (p.x > 30.5 && p.x < 58 && p.z > 38 && p.z < 66) return 'The Gilmore House';
   if (p.x > 18 && p.x < 34 && p.z > 48 && p.z < 53) return 'The Lane to the Gilmores';
   for (const it of interactables) if (['lukes', 'dooses', 'books', 'patty', 'kims', 'theater', 'church', 'als', 'soda', 'lorelai'].includes(it.id) && Math.hypot(p.x - it.pos.x, p.z - it.pos.z) < 4.2) return it.title;

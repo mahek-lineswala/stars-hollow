@@ -81,3 +81,10 @@ The title heading uses **Cormorant Garamond** (a free Google Font), styled with 
 If you own or download **OPTI Amadeus Solid** (closer to the show's logo, free for personal use), save it as
 `fonts/OPTIAmadeus-Solid.otf` (or `.ttf`) next to `play.html`, and in `public/fonts/` for `npm run dev`.
 The heading picks it up automatically. Only the "Stars Hollow" heading uses it.
+
+## Sleigh rides, the Dragonfly Inn and the town meeting
+
+- **Sleigh rides** (`src/places/sleigh-rides/`): one sleigh with stops at Luke's, the gazebo, the bookshop and the Dragonfly Inn (green "Sleigh Rides" signs). At any stop, press E, call the sleigh if it's parked elsewhere, pick a destination, and ride there: a wide chase shot from behind, then a cinematic swing round the side. The ride lasts as long as the distance; change the speed with `CRUISE` in `interaction.js`; add a stop by adding an entry to `STOPS` in `building.js`.
+- **The Dragonfly Inn** (`src/places/dragonfly-inn/`): a walk-in yellow inn at the end of the north road (only reachable by sleigh). Porch, lobby with the front desk and Mr. Ashworth (desk clerk: rooms, guest book), sitting room with a fire and a tree (ornaments you hang stay there), and a kitchen with Chef Wanda (talk, help stir the cocoa), three pots to lift the lids on, and a cookie rack. Guest book entries and ornaments are saved in the browser (localStorage).
+- **Town meeting** (`src/places/miss-pattys/meeting.js`): at Miss Patty's door choose "Go to tonight's town meeting". You sit in the front row while Madam Chair Opal Whitby runs three motions (two random + the cookie question). Vote Aye/Nay/Abstain or type a speech. Add motions to `MOTIONS`.
+- Places outside town register a walkable lot in `LOTS` (`src/core/state.js`) so trees stay clear of them.

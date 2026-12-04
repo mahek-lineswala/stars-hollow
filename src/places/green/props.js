@@ -36,7 +36,7 @@ export function snowman(x, z, ry = 0) {
 }
 export const SNOWMAN = snowman(Math.sin(deg(100)) * 8.6, Math.cos(deg(100)) * 8.6, deg(100));
 snowman(Math.sin(deg(262)) * 8.8, Math.cos(deg(262)) * 8.8, deg(262));
-snowman(-5.5, 82, .6);
+// (the snowman by the welcome sign now lives in places/welcome-sign/building.js)
 export function bench(ang, r) {
   const a = deg(ang), x = Math.sin(a) * r, z = Math.cos(a) * r;
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = a + PI; scene.add(g);

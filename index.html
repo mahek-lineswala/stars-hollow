@@ -85,6 +85,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 #bars i{position:fixed;left:0;right:0;height:0;background:#05060f;z-index:8;transition:height .7s cubic-bezier(.2,.8,.2,1)}
 #bars i:first-child{top:0}#bars i:last-child{bottom:0}
 body.scene #bars i{height:7.5vh}
+#fade{position:fixed;inset:0;background:#05060f;opacity:0;pointer-events:none;z-index:9}
 body.scene #prompt,body.scene #hint,body.scene #zone,body.scene #topRight{opacity:0!important;pointer-events:none}
 #zone,#topRight{transition:opacity .5s}
 #caption{position:fixed;left:50%;bottom:calc(7.5vh + 22px);transform:translate(-50%,12px);width:min(720px,92vw);z-index:12;opacity:0;transition:opacity .35s,transform .35s;pointer-events:none;text-align:center}
@@ -200,7 +201,7 @@ addEventListener('DOMContentLoaded', function () {
   <div id="lookExtra" class="xtra" hidden><div class="lookRow dark"></div></div>
   <button class="pill" id="cardBtn">Continue</button></div></div>
 
-<div id="bars"><i></i><i></i></div>
+<div id="bars"><i></i><i></i></div><div id="fade"></div>
 <div id="caption"><div id="capWho"></div><div id="capText"></div><div id="choices"></div><div id="capHint"><kbd>E</kbd> next &nbsp; <kbd>Esc</kbd> skip</div></div>
 <div id="joy"><div id="joyKnob"></div></div>
 <button id="actBtn">Look</button>

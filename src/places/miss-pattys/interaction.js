@@ -7,12 +7,16 @@ import { person } from '../../characters/npcs.js';
 import { std } from '../../core/materials.js';
 import { scene } from '../../core/engine.js';
 import { floatIcons } from '../../fx/effects.js';
+import { townMeeting } from './meeting.js';
 
 const B = SHOPS.patty;
 const WALTZ = [[67, 1], [71, 1], [74, 1], [79, 2], [74, 1], [72, 1], [76, 1], [79, 1], [84, 2], [79, 1], [74, 1], [78, 1], [81, 1], [86, 2], [81, 1], [79, 3], [0, 1]];
-addInteraction({ id: 'patty', title: "Miss Patty's School of Ballet", pos: B.doorWorld, r: 4.6, prompt: "Peek into Miss Patty's",
+addInteraction({ id: 'patty', title: "Miss Patty's School of Ballet", pos: B.doorWorld, r: 4.6, prompt: "Go to Miss Patty's",
   run: async d => {
     await visit(d, B);
+    const c = await d.choose(['Peek in at the ballet rehearsal', 'Go to tonight’s town meeting', 'Never mind'], { prompt: 'A sign on the door: “Rehearsal until 7. TOWN MEETING TONIGHT. Bring a chair if you have opinions.”' });
+    if (c === 2) return;
+    if (c === 1) return townMeeting(d);
     SFX.doorBell(); doorGlow(d, B, 12); await d.wait(.4);
     // two little dancers twirl out onto the step
     const dancers = [-1, 1].map((s, i) => {

@@ -4,9 +4,10 @@ import { DARK, GOLD, SPHERE, box, cylBetween, glow, mesh, std } from '../core/ma
 import { PI, V } from '../core/utils.js';
 
 /* ============================ SLEIGH ============================ */
-export const sleigh = { g: new THREE.Group(), s: 1.2, r: 19.5, legs: [] };
-{
-  const g = sleigh.g; scene.add(g);
+/** Build a sleigh + horse. riders: false leaves the back seat empty (for the player). */
+export function makeSleigh({ riders = true } = {}) {
+  const sleigh = { g: new THREE.Group(), legs: [] };
+  const g = sleigh.g; scene.add(g); g.userData.dynamic = true;
   const red = std(0x9e1c24, { r: .45, m: .2 }), brown = std(0x5a3622, { r: .8 }), dark = std(0x2a1d18, { r: .9 });
   // sleigh body (behind, local -z)
   const sb = new THREE.Group(); sb.position.z = -2.2; g.add(sb);
@@ -25,7 +26,7 @@ export const sleigh = { g: new THREE.Group(), s: 1.2, r: 19.5, legs: [] };
     mesh(SPHERE, std(0xf0c9a8), x, 2.15, -.45, sb, false).scale.setScalar(.18);
     mesh(new THREE.CylinderGeometry(.17, .19, hatH, 12), DARK, x, 2.32 + hatH / 2 - .05, -.45, sb, false);
   };
-  rider(-.35, 0x2b3a5a, .32); rider(.35, 0x6b2a3a, .1);
+  if (riders) { rider(-.35, 0x2b3a5a, .32); rider(.35, 0x6b2a3a, .1); }
   mesh(new THREE.CapsuleGeometry(.24, .35, 4, 10), std(0x1d2230), 0, 1.75, .6, sb);
   mesh(SPHERE, std(0xf0c9a8), 0, 2.25, .6, sb, false).scale.setScalar(.18);
   mesh(new THREE.CylinderGeometry(.16, .16, .38, 12), DARK, 0, 2.5, .6, sb, false);
@@ -50,7 +51,8 @@ export const sleigh = { g: new THREE.Group(), s: 1.2, r: 19.5, legs: [] };
     sleigh.legs.push(leg);
   }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return sleigh;
 }
 
-
-sleigh.g.userData.dynamic = true;
+// The sleigh that circles the square.
+export const sleigh = Object.assign(makeSleigh(), { s: 1.2, r: 19.5 });
