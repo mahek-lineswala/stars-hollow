@@ -62,6 +62,21 @@ export const SFX = {
   fanfare() { AudioSys.fanfare(); },
   sparkle() { const t = now(); for (let i = 0; i < 7; i++) tone(mtof(88 + Math.floor(rnd(0, 12))), t + i * .06, { d: .5, v: .05 }); },
   hop(i) { this.boop(i); },
+  /** A big tuned church bell: a clapper strike, then the hum, prime, tierce, quint and nominal ringing out with a slow beat. */
+  churchBell(n = 1, gap = 2.6) {
+    const t0 = now(), f = 146.8;                                     // D3 prime
+    const P = [[.5, .16, 9], [1, .14, 7], [1.19, .11, 6], [1.5, .06, 4.5], [2, .12, 5], [2.5, .05, 3.2], [3, .04, 2.4], [4.2, .025, 1.6]];
+    for (let i = 0; i < n; i++) { const t = t0 + i * gap;
+      noise(t, { f: 2600, q: .8, d: .06, v: .32 }); noise(t, { f: 700, q: 1.5, d: .18, v: .18 });
+      for (const [h, v, d] of P) { tone(f * h, t, { a: .004, d, v }); tone(f * h + .8, t, { a: .004, d: d * .8, v: v * .5, rev: false }); } }
+  },
+  /** One sip of something hot. */
+  sip() { const t = now(); noise(t, { f: 900, q: 2.5, a: .05, d: .32, v: .07 }); noise(t + .05, { f: 1800, q: 6, a: .04, d: .2, v: .03 }); tone(280, t + .32, { d: .08, v: .03, glide: .7, rev: false }); },
+  /** A bite and a few chews. */
+  munch(n = 3) { const t = now(); noise(t, { f: 3200, q: .9, d: .05, v: .16 }); for (let i = 1; i <= n; i++) noise(t + .2 + i * .17, { f: rnd(900, 1500), q: 2, d: .07, v: .07 }); },
+  /** A small, happy dog: panting, or a little yip. */
+  pant(dur = 1.5) { const t = now(); for (let i = 0; i < dur * 5; i++) noise(t + i * .2, { f: 1400, q: 1.2, a: .02, d: .08, v: .05 }); },
+  yip() { const t = now(); tone(900, t, { type: 'triangle', d: .07, v: .08, glide: 1.4, rev: false }); tone(1150, t + .12, { type: 'triangle', d: .08, v: .07, glide: 1.3, rev: false }); },
   /** Sleigh bells jingling for `dur` seconds (only in scenes, e.g. the sleigh ride). */
   jingle(dur = 1, v = 1) { const t = now(); for (let i = 0; i < dur * 9; i++) for (let k = 0; k < 2; k++) tone(rnd(2600, 4400), t + i / 9 + rnd(0, .05), { d: .09, v: .035 * v, rev: k === 0 }); },
   hoof(dur = 1) { const t = now(); for (let i = 0; i < dur * 4.6; i++) noise(t + i / 4.6 + (i % 2) * .06, { f: 420, q: 3, d: .05, v: .16 }); },

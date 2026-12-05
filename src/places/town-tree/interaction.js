@@ -5,10 +5,13 @@ import { TREE } from './building.js';
 import { G } from '../../core/state.js';
 import { lightTree } from '../../game/logic.js';
 import { player } from '../../characters/player.js';
+import { readyForFinale } from '../../ui/checklist.js';
+import { finale } from './finale.js';
 
 const T = new V(TREE.x, 0, TREE.z);
 const it = addInteraction({ id: 'tree', title: 'The Town Tree', pos: T.clone(), r: 5.6, prompt: 'Light the town tree',
   run: async d => {
+    if (readyForFinale()) return finale(d);          // the last stop of the walkthrough
     const toT = T.clone().sub(player.pos).setY(0).normalize();
     if (G.treeLit) {
       const a0 = Math.atan2(player.pos.x - T.x, player.pos.z - T.z);

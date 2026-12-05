@@ -20,6 +20,8 @@ import { sky } from '../world/sky.js';
 import { LUKES } from '../places/lukes/building.js';
 import { houseTick } from '../places/gilmore-house/interaction.js';
 import { innTick } from '../places/dragonfly-inn/interaction.js';
+import { showCoach } from '../ui/coach.js';
+import { updateWalkthrough } from '../ui/checklist.js';
 import { snowMat, updateSnow } from '../fx/snow.js';
 import { GAZ_FADE } from '../places/gazebo/building.js';
 import { POOL, moon } from '../world/lighting.js';
@@ -78,6 +80,7 @@ export function update(dt) {
     let da = S.rot - player.g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); player.g.rotation.y += da * Math.min(1, dt * 10);
     player.legs[0].rotation.x = player.legs[1].rotation.x = -1.4; player.arms[0].rotation.x = player.arms[1].rotation.x = -.35; player.body.rotation.x = -.04; player.body.position.y = Math.sin(G.clock * 2.2) * .01; player.blob.visible = false; }
   else player.blob.visible = true;
+  if (player.pose) player.pose();      // a scene holding a pose (crouching, lifting a mug…) gets the last word
   // footsteps
   if (sp > .5 && player.grounded && !onIce) {
     stepAcc += dt * (2.2 + sp * 1.55) / PI;
@@ -115,7 +118,8 @@ export function update(dt) {
   if (G.state === 'play' && !D.active) {
     let best = 1;
     for (const it of interactables) { const raw = Math.hypot(player.pos.x - it.pos.x, player.pos.z - it.pos.z) / it.r; if (raw >= 1) continue; const d = raw - (it.priority || 0); if (d < best) { best = d; G.nearest = it; } }
-    if (player.sitting) G.nearest = { id: 'stand', prompt: 'Stand up' };
+    if (player.sitting) { const S = player.sitting, here = S.order && interactables.find(i => i.id === S.order);
+      G.nearest = here ? Object.create(here, { prompt: { value: 'Order something else' } }) : { id: 'stand', prompt: 'Stand up' }; }
     if (G.nearest) $('promptText').textContent = G.nearest.prompt;
     $('prompt').classList.toggle('show', !!G.nearest && !cardOpen);
     $('actBtn').classList.toggle('show', isTouch && (!!G.nearest || cardOpen));
@@ -132,12 +136,20 @@ export function update(dt) {
   } else if (dirCam) {
     cam.target.copy(player.pos).add(new V(0, 1.45, 0));
   } else {
-    cam.target.lerp(tmpV.copy(player.pos).add(new V(0, 1.45, 0)), 1 - Math.exp(-9 * dt));
+    // over-the-shoulder offset (indoors): shift the look point right of the head, but never through a wall
+    tmpV.copy(player.pos).add(new V(0, 1.45 + (cam.lift || 0), 0));
+    if (cam.side > .01) { const rgt = new V(Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)); ray.set(tmpV, rgt); ray.far = cam.side + .3;
+      const sh = ray.intersectObjects(occluders, false)[0]; tmpV.addScaledVector(rgt, sh ? Math.max(0, sh.distance - .3) : cam.side); }
+    cam.target.lerp(tmpV, 1 - Math.exp(-9 * dt));
     if (G.state === 'play' && il > .1 && iz > .2 && G.clock - cam.lastDrag > 1.2) { const want = player.g.rotation.y + PI; let da = want - cam.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); cam.yaw += da * dt * .9 * Math.abs(ix) ; }
     let dist = cam.dist;
     const dir = camOffset(cam.yaw, cam.pitch, 1);
     ray.set(cam.target, dir); ray.far = dist;
-    const hit = ray.intersectObjects(occluders, false)[0]; if (hit) dist = Math.max(1.6, hit.distance - .35);
+    const hit = ray.intersectObjects(occluders, false)[0]; if (hit) dist = Math.max(cam.minDist ? .2 : 1.6, hit.distance - (cam.minDist ? .22 : .35));
+    // indoors with your back to a wall: the camera tucks right in, so hide the player rather than film the inside of their hat
+    if (cam.minDist && !D.active) player.g.visible = dist > .75;
+    // ...and if you're facing out of a corner, swing round behind you where there's room
+    if (cam.minDist && !D.active && dist < 1.1 && G.clock - cam.lastDrag > 1.2) { let da = player.g.rotation.y + PI - cam.yaw; da = Math.atan2(Math.sin(da), Math.cos(da)); cam.yaw += da * Math.min(1, dt * 2.5); }
     const desired = cam.target.clone().addScaledVector(dir, dist);
     desired.y = Math.max(desired.y, heightAt(desired.x, desired.z) + .35);
     if (G.state === 'intro') {
@@ -152,8 +164,9 @@ export function update(dt) {
   sky.position.copy(camera.position);
   { const room = G.state === 'play' ? INDOORS.find(r => r.inside(player.pos)) : null; snowMat.uniforms.uOp.value += ((room ? 0 : 1) - snowMat.uniforms.uOp.value) * Math.min(1, dt * 4);
     if (room && room !== wasInLukes && !D.active) toast(room.toast); wasInLukes = room || false; }
-  houseTick(dt);                       // Gilmore house: doors + dollhouse camera
-  innTick(dt);                         // Dragonfly Inn: door, dollhouse camera, fire, weathervane
+  houseTick(dt);                       // Gilmore house: doors + shoulder camera inside
+  updateWalkthrough(dt, D, player, cam); // next-stop pill + the gold star over where you're headed
+  innTick(dt);                         // Dragonfly Inn: door, shoulder camera, fire, weathervane
   if (G.GAZ_BELL) G.GAZ_BELL.rotation.z = Math.sin(G.clock * 1.1) * .05;
   if (G.SIGN_SWING) G.SIGN_SWING.rotation.x = Math.sin(G.clock * 1.3) * .05;
   { const inside = G.state === 'play' && Math.hypot(player.pos.x, player.pos.z) < 4.6 && camera.position.y > 3.2; for (const m of GAZ_FADE) { m.opacity += ((inside ? .18 : 1) - m.opacity) * Math.min(1, dt * 5); m.depthWrite = m.opacity > .95; } }
@@ -174,6 +187,9 @@ export function beginPlay() {
   setTimeout(() => $('lower').classList.add('hidden'), 3500);
   setTimeout(() => $('hint').style.opacity = 0, 16000);
   if (isTouch) $('hint').innerHTML = 'left thumb: walk · right side: look';
+  // pointers to the icons, every time you start: wait for the opening moment to finish, then show them
+  const tryCoach = () => (G.state === 'play' && !D.active) ? showCoach(true) : setTimeout(tryCoach, 500);
+  setTimeout(tryCoach, 3800);
 }
 
 export let last = performance.now();

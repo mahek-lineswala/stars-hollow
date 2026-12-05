@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { D } from '../interactions/director.js';
-import { INDOORS, inLot } from '../core/state.js';
+import { GILMORE_LOT, INDOORS, inLot } from '../core/state.js';
 import { player } from '../characters/player.js';
 import { G, colliders, heightAt, interactables, lightSpots } from '../core/state.js';
 import { cardOpen, openCard, toast } from '../ui/ui.js';
@@ -12,6 +12,7 @@ import { POND } from '../places/pond/building.js';
 import { POOL } from '../world/lighting.js';
 import { camera } from '../core/engine.js';
 import { cam } from './input.js';
+import { noteInteraction } from '../ui/checklist.js';
 
 /* ============================ GAME LOGIC ============================ */
 export let _G_found = 0, _G_treeLit = false, _G_lightingT = -1, _G_nearest = null;
@@ -20,11 +21,12 @@ export function sitDown(st) { player.sitting = st; player.vel.set(0, 0, 0); Audi
 export function standUp() { const st = player.sitting; if (!st) return; player.sitting = null; player.pos.x += Math.sin(st.rot) * .65; player.pos.z += Math.cos(st.rot) * .65; player.pos.y = heightAt(player.pos.x, player.pos.z); }
 export function act() {
   if (cardOpen || D.active) return;
-  if (player.sitting) return standUp();
+  if (player.sitting && !(player.sitting.order && G.nearest && G.nearest.id === player.sitting.order)) return standUp();
   if (!G.nearest) return;
   const it = G.nearest;
-  if (it.id === 'seat') return sitDown(it.seat);
+  if (it.id === 'seat') { sitDown(it.seat); if (it.seat.onSit) D.run(d => it.seat.onSit(d)); return; }
   if (it.npc) it.npc.face = 6;
+  noteInteraction(it);
   if (it.run) D.run(d => it.run(d, it));
 }
 export function lightTree() {
@@ -35,8 +37,8 @@ export function lightTree() {
 export function zoneName(p) {
   for (const r of INDOORS) if (r.inside(p)) return r.name;
   { const lot = inLot(p.x, p.z); if (lot) return lot.name; }
-  if (p.x > 30.5 && p.x < 58 && p.z > 38 && p.z < 66) return 'The Gilmore House';
-  if (p.x > 18 && p.x < 34 && p.z > 48 && p.z < 53) return 'The Lane to the Gilmores';
+  { const [yard, drive] = GILMORE_LOT; if (p.x > yard.x0 && p.x < yard.x1 && p.z > yard.z0 && p.z < yard.z1) return 'The Gilmore House';
+    if (p.x > drive.x0 && p.x < drive.x1 && p.z > drive.z0 && p.z < drive.z1) return 'The Drive to the Gilmores'; }
   for (const it of interactables) if (['lukes', 'dooses', 'books', 'patty', 'kims', 'theater', 'church', 'als', 'soda', 'lorelai'].includes(it.id) && Math.hypot(p.x - it.pos.x, p.z - it.pos.z) < 4.2) return it.title;
   if (Math.hypot(p.x - POND.x, p.z - POND.z) < 8) return 'The Pond';
   const r = Math.hypot(p.x, p.z);

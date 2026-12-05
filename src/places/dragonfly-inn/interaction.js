@@ -1,6 +1,7 @@
 // Everything you can do at the Dragonfly Inn (the sleigh there lives in places/sleigh-rides/),
-// plus innTick(): the front door that opens as you walk up, the dollhouse camera inside,
+// plus innTick(): the front door that opens as you walk up, the over-the-shoulder camera inside,
 // the fire, the weathervane and the swinging sign.
+import { indoorCam } from '../../game/indoor-cam.js';
 import { V, PI, clamp } from '../../core/utils.js';
 import * as THREE from 'three';
 import { SFX } from '../../audio/sfx.js';
@@ -22,7 +23,7 @@ const H = INN, L = H.L, FL = H.FL;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
 
 /* ---------------- per-frame ---------------- */
-let wasIn = false, camEase = 0, saved = null, easeFrom = 0;
+let wasIn = false;
 export function innTick(dt) {
   const t = G.clock;
   // fire flicker (only matters when you can see it, but it's cheap)
@@ -38,19 +39,10 @@ export function innTick(dt) {
     if (prev === 0 && dr.t > 0) SFX.creak();
     dr.hinge.rotation.y = dr.open * dr.t * dr.t * (3 - 2 * dr.t);
   }
-  // dollhouse view inside
+  // close over-the-shoulder camera inside (see game/indoor-cam.js)
   const inside = G.state === 'play' && H.inside(player.pos);
-  if (inside !== wasIn) {
-    wasIn = inside; H.isIn = inside; H.refresh();
-    if (inside) { saved = { pitch: cam.pitch, dist: cam.dist }; camEase = 1; easeFrom = G.clock; }
-    else if (saved) { camEase = -1; easeFrom = G.clock; }
-  }
-  if (camEase && !D.active) {
-    if (cam.lastDrag > easeFrom) camEase = 0;
-    else { const tp = camEase > 0 ? 1.0 : saved.pitch, td = camEase > 0 ? 8.0 : saved.dist, k = 1 - Math.exp(-3 * dt);
-      cam.pitch += (tp - cam.pitch) * k; cam.dist += (td - cam.dist) * k;
-      if (Math.abs(tp - cam.pitch) < .01 && Math.abs(td - cam.dist) < .05) camEase = 0; }
-  }
+  if (inside !== wasIn) { wasIn = inside; H.isIn = inside; H.refresh(); }
+  indoorCam('inn', inside, dt);
 }
 
 /* ---------------- outside ---------------- */
@@ -194,12 +186,13 @@ function marshmallow(d) {
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(.012, .016, 1, 6).translate(0, .5, 0), std(0x6a4a2a, { r: .8 })); grp.add(stick);
   const mm = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, .1, 14), new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: .8 })); mm.rotation.z = PI / 2; grp.add(mm);
   const flames = [0, 1, 2].map(i => { const f = new THREE.Mesh(new THREE.ConeGeometry(.045 - i * .01, .16 - i * .03, 7), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.2, .3), transparent: true, opacity: .9 })); f.visible = false; grp.add(f); return f; });
-  onEnd(d, () => scene.remove(grp));
+  onEnd(d, () => { scene.remove(grp); player.pose = null; });
+  player.pose = () => { player.arms[1].rotation.x = -.35 - 1.0 * reach; };
   const WHITE = new THREE.Color(0xfffaf0), GOLDEN = new THREE.Color(0xd9963e), BURNT = new THREE.Color(0x24160e);
   const hand = () => { const f = new V(Math.sin(player.g.rotation.y), 0, Math.cos(player.g.rotation.y)), r = new V(f.z, 0, -f.x); return player.pos.clone().addScaledVector(f, .35).addScaledVector(r, -.25).add(new V(0, 1.05, 0)); };
   let reach = 0, ang = 0;
   const place = () => { const a = hand(), b = a.clone().lerp(tip, .25 + .75 * reach), dir = b.clone().sub(a); stick.position.copy(a); stick.scale.y = dir.length(); stick.quaternion.setFromUnitVectors(new V(0, 1, 0), dir.normalize());
-    mm.position.copy(b); flames.forEach((f, i) => f.position.copy(b).add(new V((i - 1) * .03, .07 + i * .02, 0))); player.arms[1].rotation.x = -1.1 * reach - .1; };
+    mm.position.copy(b); flames.forEach((f, i) => f.position.copy(b).add(new V((i - 1) * .03, .07 + i * .02, 0))); };
   place();
   return { tip,
     reach(k) { reach = k; place(); },

@@ -37,3 +37,12 @@ for (let i = 0; i < 16; i++) {
   h.scale.set(R(50, 90), R(14, 30), R(40, 70)); h.position.set(Math.sin(a) * r, -4, Math.cos(a) * r); scene.add(h);
 }
 
+/** Push back any horizon hill that would swallow these points (places built out past the square use this). */
+export function clearHills(pts) {
+  const HILL = std(0xcdd6f0, { r: 1 });
+  for (const h of scene.children) if (h.isMesh && h.material === HILL) {
+    const dir = new THREE.Vector3(h.position.x, 0, h.position.z).normalize();
+    const hits = () => pts.some(p => ((p.x - h.position.x) / h.scale.x) ** 2 + ((p.y - h.position.y) / h.scale.y) ** 2 + ((p.z - h.position.z) / h.scale.z) ** 2 < 1.05);
+    for (let i = 0; i < 40 && hits(); i++) h.position.addScaledVector(dir, 6);
+  }
+}

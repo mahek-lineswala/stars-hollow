@@ -14,6 +14,8 @@ const ABORT = Symbol('abort');
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const tmp = new V();
 
+// Characters whose lines still show as captions (everything else is treated as narration and skipped).
+const VOICES = new Set(['Mr. Ashworth', 'Madam Chair Opal Whitby', 'Chef Wanda', 'The Night Cook', 'The Bookseller', 'From behind the register', 'The Guest Book']);
 export const D = {
   active: false, aborted: false, mode: null, auto: null, tweens: [], bubbles: [],
   lookNow: new V(0, 3, 0), // where the camera is currently looking (kept in sync by the loop)
@@ -23,7 +25,7 @@ export const D = {
   /** Run an interaction script. Ignored if one is already running. */
   async run(fn) {
     if (this.active) return;
-    this.active = true; this.aborted = false; this.mode = null;
+    this.active = true; this.aborted = false; this.mode = null; player.g.visible = true;   // the indoor camera may have hidden you
     document.body.classList.add('scene');
     try { await fn(this); }
     catch (e) { if (e !== ABORT) console.error(e); }
@@ -140,6 +142,9 @@ export const D = {
 
   /* ---------------- words ---------------- */
   say(speaker, text, hold) {
+    // Only people speak in captions. Narration (no speaker, or a place name like "The Fireplace")
+    // is skipped, with a short beat so the shot still lingers. Set D.narration = true to bring it back.
+    if (!this.narration && !VOICES.has(speaker)) { this.hideCaption(); return this.wait(Math.min(1.6, .6 + (hold ?? 0) * .3)); }
     const el = $('caption'); $('capWho').textContent = speaker || ''; $('capWho').style.display = speaker ? '' : 'none';
     const out = $('capText'); out.textContent = ''; el.classList.add('show');
     hold = hold ?? 1.4 + text.length * .028;

@@ -13,6 +13,7 @@ Songs live in `songs/` next to `play.html` (and next to `index.html` for `npm ru
 
 ## Controls
 WASD or arrow keys to walk · Shift to run · Space to jump · drag to look · scroll to zoom
+Inside the Gilmore house and the Dragonfly Inn the camera drops to a close over-the-shoulder view (ceilings stay on)
 E to interact, sit down or advance a scene · Esc to skip a scene · O for outfits · M for music
 
 ## Folder map
@@ -37,8 +38,10 @@ src/
   interactions/           director.js (camera shots, subtitles, bubbles, tweens), helpers.js
   audio/                  audio.js (music, music box), sfx.js (all synthesized sound effects)
   fx/                     snow, sparkles, hearts/notes/steam floaters, footprints
-  ui/                     cards, toasts, wardrobe, book-browser.js (open-book panel + Open Library API)
-  game/                   input, game logic, main loop, interactables list
+  ui/                     cards, toasts, wardrobe, book-browser.js (open-book panel + Open Library API),
+                          letter.js (the Christmas card that opens from the Gilmore mailbox)
+  game/                   input, game logic, main loop, interactables list,
+                          indoor-cam.js (close over-the-shoulder camera inside the Gilmore house and the inn)
 ```
 
 ## Adding something new
@@ -88,3 +91,11 @@ The heading picks it up automatically. Only the "Stars Hollow" heading uses it.
 - **The Dragonfly Inn** (`src/places/dragonfly-inn/`): a walk-in yellow inn at the end of the north road (only reachable by sleigh). Porch, lobby with the front desk and Mr. Ashworth (desk clerk: rooms, guest book), sitting room with a fire and a tree (ornaments you hang stay there), and a kitchen with Chef Wanda (talk, help stir the cocoa), three pots to lift the lids on, and a cookie rack. Guest book entries and ornaments are saved in the browser (localStorage).
 - **Town meeting** (`src/places/miss-pattys/meeting.js`): at Miss Patty's door choose "Go to tonight's town meeting". You sit in the front row while Madam Chair Opal Whitby runs three motions (two random + the cookie question). Vote Aye/Nay/Abstain or type a speech. Add motions to `MOTIONS`.
 - Places outside town register a walkable lot in `LOTS` (`src/core/state.js`) so trees stay clear of them.
+
+## Checklist, music volume, the pond and the Gilmore house
+
+- **Christmas Eve walkthrough** (`src/ui/checklist.js`): an ordered route through the whole town, from the welcome sign to the town tree. A "next stop" pill at the top points the way (arrow + distance), and a gold star with a light beam floats over the place you're headed. The list icon (or L) shows the full route. The last stop, the town tree, plays the finale (`src/places/town-tree/finale.js`) once everything else is done. Edit `STEPS` to change the route.
+- **Music volume**: slider in the music card (♪). Remembered between visits (`setVolume` in `src/audio/audio.js`).
+- **Sleigh stops** now include Main Street (where the sleigh waits when you arrive) and the Gilmore house.
+- **Gilmore house** now sits west of the square beside the pond and bridge. Its position is `GILMORE` in `src/core/state.js`; `gpos()` moves the yard, drive, Jeep and mailbox with it.
+- **Pond**: bigger ice (`POND.rx/rz` in `src/places/pond/building.js`) and four skaters, each on their own loop (`src/characters/npcs.js`).

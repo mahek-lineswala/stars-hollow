@@ -48,6 +48,76 @@ html,body{height:100%;overflow:hidden;background:#0b0f24;font-family:Nunito,syst
 #topRight{position:fixed;right:20px;top:20px;display:flex;gap:10px;z-index:10}
 .iconbtn{width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:800 16px Nunito;cursor:pointer;transition:transform .2s}
 .iconbtn:hover{transform:scale(1.08)}.iconbtn.off{opacity:.5}
+/* first-time pointers */
+#coach{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 40%,rgba(6,8,24,.25),rgba(6,8,24,.62));animation:coIn .4s ease both}
+#coach.out{opacity:0;transition:opacity .35s}
+body.coaching #topRight,body.coaching #zone{z-index:42}body.coaching #hint,body.coaching #prompt{opacity:0!important}
+@keyframes coIn{from{opacity:0}to{opacity:1}}
+@keyframes coPop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes coRing{0%{box-shadow:0 0 0 0 rgba(233,185,73,.7)}70%{box-shadow:0 0 0 12px rgba(233,185,73,0)}100%{box-shadow:0 0 0 0 rgba(233,185,73,0)}}
+#coach>*{position:fixed;animation:coPop .45s ease both}
+.co-ring{border-radius:50%;border:2px solid var(--gold);z-index:43;pointer-events:none;animation:coPop .45s ease both,coRing 1.8s 1s infinite!important}
+.co-v,.co-h{pointer-events:none;border-color:rgba(233,185,73,.85);border-style:dashed}
+.co-v{width:0;border-width:0 0 0 2px}.co-h{height:0;border-width:2px 0 0 0}
+.co-dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.co-tip{display:flex;align-items:center;gap:9px;white-space:nowrap;padding:7px 15px 7px 8px;border-radius:999px;background:var(--paper);color:var(--ink);font:italic 500 15px Fraunces,serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.co-tip b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;font:800 12px Nunito;font-style:normal}
+.co-keys{left:50%;bottom:92px;transform:translateX(-50%);display:flex;gap:18px;padding:10px 20px;border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);color:#fff;font:700 13px Nunito;white-space:nowrap;animation:coPopC .45s ease both!important}
+.co-keys span{display:flex;align-items:center;gap:4px}.co-keys kbd{min-width:22px;height:22px;font-size:11px}
+.co-ok{left:50%;bottom:34px;transform:translateX(-50%);background:var(--red);color:#fff;box-shadow:0 8px 24px rgba(184,50,45,.45);animation:coPopC .45s ease both!important}
+@keyframes coPopC{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+/* Christmas Eve checklist */
+#listBtn{position:relative;display:grid;place-items:center}#listBtn.on{background:rgba(251,245,234,.9);color:var(--ink)}
+#listBadge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--red);color:#fff;font:800 10px/18px Nunito;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+#listBadge:empty{display:none}#listBadge.all{background:var(--gold);color:var(--ink)}
+#listBtn.pop{animation:lpop .6s cubic-bezier(.2,1.6,.4,1)}@keyframes lpop{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
+#xlist{position:fixed;top:78px;right:22px;z-index:12;width:min(340px,calc(100vw - 32px));max-height:calc(100vh - 120px);display:flex;flex-direction:column;
+  background:repeating-linear-gradient(#fbf5ea 0 33px,#efe4cf 33px 34px);color:var(--ink);border-radius:6px 6px 14px 14px;
+  box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(120,90,50,.15);transform-origin:top right;transform:rotate(-1.2deg);
+  transition:opacity .3s ease,transform .35s cubic-bezier(.2,1.2,.4,1);font-family:Nunito,sans-serif}
+#xlist.closed{opacity:0;transform:rotate(-1.2deg) translateY(-14px) scale(.95);pointer-events:none}
+#xlist:before{content:"";position:absolute;inset:0 0 auto;height:8px;border-radius:6px 6px 0 0;background:repeating-linear-gradient(90deg,var(--red) 0 14px,#fbf5ea 14px 28px)}
+.xl-pin{position:absolute;top:-11px;left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd27a,#c9962e 60%,#8a6418);box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.xl-head{padding:26px 24px 10px;text-align:center;background:#fbf5ea;border-bottom:1px dashed #d9c9aa}
+.xl-k{font:800 10px Nunito;letter-spacing:.34em;text-transform:uppercase;color:var(--red)}
+.xl-head h3{margin:4px 0 10px;font:400 40px/1 "SH Title",Fraunces,serif;color:#2a3b55}
+.xl-prog{display:flex;align-items:center;gap:10px}.xl-bar{flex:1;height:7px;border-radius:99px;background:#e6d9c0;overflow:hidden}
+.xl-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .6s ease}
+#xlCount{font:800 12px Nunito;color:#7a6e78;min-width:42px;text-align:right}
+.xl-body{overflow:auto;padding:6px 20px 8px;scrollbar-width:thin}
+.xl-sec{margin-top:10px}.xl-st{font:800 10px Nunito;letter-spacing:.26em;text-transform:uppercase;color:#a0624a;margin:6px 0 2px}
+.xl-it{display:flex;align-items:center;gap:10px;min-height:34px;font:700 14px Nunito}
+.xl-box{flex:none;width:19px;height:19px;border-radius:50%;border:2px solid #c9b99d;display:grid;place-items:center;transition:all .25s}
+.xl-box svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .35s .1s}
+.xl-t{flex:1;font-family:Fraunces,serif;font-weight:500;font-size:15px;transition:color .3s}
+.xl-w{font:800 9px Nunito;letter-spacing:.12em;text-transform:uppercase;color:#a89a8a;white-space:nowrap}
+.xl-it.on .xl-box{background:var(--red);border-color:var(--red)}.xl-it.on .xl-box svg{stroke-dashoffset:0}
+.xl-it.on .xl-t{color:#9a8e86;text-decoration:line-through;text-decoration-color:rgba(184,50,45,.55);text-decoration-thickness:2px}
+.xl-it.just{animation:xjust 1.2s ease}@keyframes xjust{0%{background:rgba(233,185,73,.45)}100%{background:transparent}}
+.xl-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 20px 14px;background:#fbf5ea;border-top:1px dashed #d9c9aa;border-radius:0 0 14px 14px;font:italic 500 13px Fraunces,serif;color:#7a6e78}
+.xl-box{position:relative}.xl-box i{font:800 10px Nunito;font-style:normal;color:#a89a8a}.xl-box svg{position:absolute;inset:0;margin:auto}
+.xl-it.on .xl-box i{opacity:0}
+.xl-it.cur{background:rgba(233,185,73,.24);border-radius:10px;margin:0 -10px;padding:0 10px}
+.xl-it.cur .xl-box{border-color:var(--red);background:#fff}.xl-it.cur .xl-box i{color:var(--red)}.xl-it.cur .xl-t{font-weight:700}
+.xl-it .xl-w{color:var(--red);font-size:10px}
+#nextPill{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:10;display:flex;align-items:center;gap:12px;max-width:min(560px,60vw);padding:7px 18px 7px 7px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;cursor:pointer;transition:opacity .4s}
+#nextPill.hide{opacity:0;pointer-events:none}#nextPill.gone{display:none}
+#nextPill.new{animation:npNew .9s cubic-bezier(.2,1.5,.4,1)}@keyframes npNew{0%{transform:translateX(-50%) scale(.85);opacity:0}100%{transform:translateX(-50%) scale(1);opacity:1}}
+.np-arrow{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold);color:var(--ink);transition:transform .15s linear;box-shadow:0 0 14px rgba(233,185,73,.6)}
+.np-txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0}.np-k{font:800 10px Nunito;letter-spacing:.22em;color:var(--gold)}
+#npT{font:600 15px Fraunces,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.np-d{flex:none;font:800 11px Nunito;color:rgba(255,255,255,.65);white-space:nowrap}
+body.scene #nextPill{opacity:0}
+#finale{position:fixed;inset:0;z-index:45;display:grid;place-items:center;text-align:center;color:#fbf5ea;background:radial-gradient(ellipse at 50% 60%,rgba(5,6,20,.15),rgba(5,6,20,.7));animation:coIn 1.6s ease both;transition:opacity .9s}
+#finale.out{opacity:0}
+.fi-in>*{animation:fiUp 1.4s ease both}.fi-in>*:nth-child(2){animation-delay:.5s}.fi-in>*:nth-child(3){animation-delay:1.3s}.fi-in>*:nth-child(4){animation-delay:1.9s}.fi-in>*:nth-child(5){animation-delay:2.6s}
+@keyframes fiUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.fi-k{font:800 12px Nunito;letter-spacing:.4em;text-transform:uppercase;color:var(--gold)}
+#finale h1{margin:10px 0 6px;font:400 clamp(70px,13vw,170px)/1 "SH Title",Fraunces,serif;color:#fff4d6;text-shadow:0 0 40px rgba(255,200,120,.55),0 4px 30px rgba(0,0,0,.5)}
+.fi-s{font:italic 400 clamp(15px,1.8vw,20px) Fraunces,serif;opacity:.9;max-width:640px;margin:0 auto}
+.fi-st{margin-top:18px;font:800 11px Nunito;letter-spacing:.3em;text-transform:uppercase;color:var(--gold)}
+#finale .pill{margin-top:30px;background:var(--paper);color:var(--ink)}
+#xlReset{border:0;background:none;font:800 10px Nunito;letter-spacing:.18em;text-transform:uppercase;color:#b0a090;cursor:pointer}#xlReset:hover{color:var(--red)}
 #prompt{position:fixed;left:50%;bottom:110px;transform:translate(-50%,10px);opacity:0;transition:opacity .25s,transform .25s;z-index:10;pointer-events:none}
 #prompt.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:7px;background:var(--paper);color:var(--ink);font:800 13px Nunito;box-shadow:0 3px 0 #c9bba3}
@@ -78,7 +148,12 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .look .sw{width:26px;height:26px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
 .look.on{border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,185,73,.25)}.look:hover{transform:translateY(-1px)}
 .lookRow.dark{justify-content:flex-start;margin-top:18px}.lookRow.dark .look{background:#f1e8d8;color:var(--ink);border-color:#e1d4bd}.lookRow.dark .look.on{border-color:var(--red);box-shadow:0 0 0 3px rgba(184,50,45,.18)}
-.xtra{margin-top:6px}.mrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.xtra{margin-top:6px}
+.vol{display:flex;align-items:center;gap:10px;margin-top:16px;padding:10px 14px;border-radius:14px;background:#f1e8d8}
+.vol .vi{font-size:15px}#mVolPct{font:800 12px Nunito;color:#7a6e78;min-width:36px;text-align:right}
+#mVol{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:linear-gradient(90deg,var(--red) var(--fill,80%),#dccfb8 var(--fill,80%));outline:none;cursor:pointer}
+#mVol::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--red);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+#mVol::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--red)}.mrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .pill.small{margin:0;padding:10px 18px;font-size:13px;background:var(--ink);color:#fff;box-shadow:none}.pill.small.alt{background:#f1e8d8;color:var(--ink)}
 .mstat{margin-top:12px;font-size:13px;font-weight:700;color:#7a6e78}
 .pill.big{margin-top:30px}
@@ -198,7 +273,7 @@ addEventListener('DOMContentLoaded', function () {
 
 <div id="card" class="hidden"><div class="cardin"><span class="holly" id="cardIcon">🎄</span>
   <div class="ck" id="cardKicker"></div><h2 id="cardTitle"></h2><p id="cardText"></p>
-  <div id="musicExtra" class="xtra" hidden><div id="songList" class="songs"></div><div class="mrow"><button class="pill small" id="mToggle">Music: on</button><button class="pill small alt" id="mPrev" aria-label="Previous song">⏮</button><button class="pill small alt" id="mNext" aria-label="Next song">⏭</button><button class="pill small alt" id="mPick">Other file…</button><input type="file" id="mFile" accept="audio/*" hidden></div><div class="mstat" id="mStat"></div></div>
+  <div id="musicExtra" class="xtra" hidden><div id="songList" class="songs"></div><div class="vol"><span class="vi">🔈</span><input type="range" id="mVol" min="0" max="100" step="1" aria-label="Music volume"><span class="vi">🔊</span><span id="mVolPct">80%</span></div><div class="mrow"><button class="pill small" id="mToggle">Music: on</button><button class="pill small alt" id="mPrev" aria-label="Previous song">⏮</button><button class="pill small alt" id="mNext" aria-label="Next song">⏭</button><button class="pill small alt" id="mPick">Other file…</button><input type="file" id="mFile" accept="audio/*" hidden></div><div class="mstat" id="mStat"></div></div>
   <div id="lookExtra" class="xtra" hidden><div class="lookRow dark"></div></div>
   <button class="pill" id="cardBtn">Continue</button></div></div>
 

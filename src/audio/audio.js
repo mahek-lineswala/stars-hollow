@@ -7,7 +7,7 @@ export const AudioSys = {
   init() {
     if (this.ctx) return; const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.master = ctx.createGain(); this.master.gain.value = .9; this.master.connect(ctx.destination);
-    this.music = ctx.createGain(); this.music.gain.value = .32; this.music.connect(this.master);
+    this.music = ctx.createGain(); this.music.gain.value = .32 * VOL.v; this.music.connect(this.master);
     this.sfx = ctx.createGain(); this.sfx.gain.value = .8; this.sfx.connect(this.master);
     const len = ctx.sampleRate * 2.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
@@ -78,8 +78,18 @@ export const PLAYLIST = [
 // What the carolers sing, and where in the track they start (seconds).
 export const CAROL_TRACK = { file: 'Joy To The World (Live At The Helix In Dublin, Ireland 2013).mp3', start: 25 };
 const songUrl = f => 'songs/' + encodeURI(f).replace(/#/g, '%23').replace(/\?/g, '%3F');
-const BGM_VOL = .55;
-export const bgm = $('bgm'); bgm.volume = BGM_VOL;
+// Music volume (0..1) from the slider in the music card; remembered between visits.
+export const VOL = { v: (() => { try { const s = parseFloat(localStorage.getItem('sh-music-vol')); return isNaN(s) ? .8 : s; } catch { return .8; } })() };
+const BGM = () => .7 * VOL.v;
+export const bgm = $('bgm'); bgm.volume = BGM();
+export function setVolume(v) {
+  VOL.v = Math.max(0, Math.min(1, v)); bgm.volume = BGM();
+  if (AudioSys.music && AudioSys.ctx) AudioSys.music.gain.setTargetAtTime(AudioSys.musicOn ? .32 * VOL.v : 0, AudioSys.ctx.currentTime, .1);
+  try { localStorage.setItem('sh-music-vol', VOL.v); } catch { }
+  const s = $('mVol'); if (s && +s.value !== Math.round(VOL.v * 100)) s.value = Math.round(VOL.v * 100);
+  const l = $('mVolPct'); if (l) l.textContent = Math.round(VOL.v * 100) + '%';
+  if (s) s.style.setProperty('--fill', Math.round(VOL.v * 100) + '%');
+}
 let songI = 0, custom = false, failed = false;
 
 export function musicStatus() {
@@ -109,16 +119,16 @@ export function tryTrack() {
 }
 export function toggleMusic() {
   AudioSys.musicOn = !AudioSys.musicOn; $('musicBtn').classList.toggle('off', !AudioSys.musicOn);
-  if (AudioSys.music) AudioSys.music.gain.setTargetAtTime(AudioSys.musicOn ? .32 : 0, AudioSys.ctx.currentTime, .3);
+  if (AudioSys.music) AudioSys.music.gain.setTargetAtTime(AudioSys.musicOn ? .32 * VOL.v : 0, AudioSys.ctx.currentTime, .3);
   if (!AudioSys.useBox) AudioSys.musicOn ? bgm.play().catch(() => {}) : bgm.pause();
   musicStatus();
 }
 // Fade the background music down (e.g. while the carolers sing) and back up.
 let duckTimer;
 export function duck(on) {
-  clearInterval(duckTimer); const target = on ? .07 : BGM_VOL;
+  clearInterval(duckTimer); const target = on ? .07 * VOL.v : BGM();
   duckTimer = setInterval(() => { const v = bgm.volume + (target - bgm.volume) * .15; bgm.volume = Math.abs(v - target) < .01 ? target : v; if (bgm.volume === target) clearInterval(duckTimer); }, 50);
-  if (AudioSys.music && AudioSys.ctx) AudioSys.music.gain.setTargetAtTime(on ? .04 : (AudioSys.musicOn ? .32 : 0), AudioSys.ctx.currentTime, .3);
+  if (AudioSys.music && AudioSys.ctx) AudioSys.music.gain.setTargetAtTime(on ? .04 * VOL.v : (AudioSys.musicOn ? .32 * VOL.v : 0), AudioSys.ctx.currentTime, .3);
 }
 /** Play the carolers' song from CAROL_TRACK.start for `seconds`. Resolves { len, stop }; len is 0 if the file is missing. */
 export function playCarol(seconds = 24) {
@@ -141,5 +151,7 @@ $('mToggle').onclick = () => toggleMusic();
 $('mPrev').onclick = () => loadSong(songI - 1);
 $('mNext').onclick = () => loadSong(songI + 1);
 $('mPick').onclick = () => $('mFile').click();
-$('mFile').onchange = e => { const f = e.target.files[0]; if (!f) return; custom = true; bgm.src = URL.createObjectURL(f); bgm.dataset.name = f.name; AudioSys.musicOn = true; $('musicBtn').classList.remove('off'); if (AudioSys.music) AudioSys.music.gain.value = .32; tryTrack(); };
+$('mFile').onchange = e => { const f = e.target.files[0]; if (!f) return; custom = true; bgm.src = URL.createObjectURL(f); bgm.dataset.name = f.name; AudioSys.musicOn = true; $('musicBtn').classList.remove('off'); if (AudioSys.music) AudioSys.music.gain.value = .32 * VOL.v; tryTrack(); };
+$('mVol').oninput = e => setVolume(e.target.value / 100);
+setVolume(VOL.v);
 loadSong(0, false);

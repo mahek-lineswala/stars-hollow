@@ -22,7 +22,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-export const cam = { yaw: 0, pitch: .32, dist: 7.5, target: new V(), lastDrag: -10 };
+export const cam = { yaw: 0, pitch: .32, dist: 7.5, target: new V(), lastDrag: -10, side: 0, lift: 0, zoom: null, minDist: null };
 export const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0, mag: 0 }, look = { id: null, x: 0, y: 0 };
 canvas.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch' && e.clientX < innerWidth * .45 && joy.id === null && G.state === 'play') {
@@ -42,7 +42,7 @@ canvas.addEventListener('pointermove', e => {
 });
 export const endPtr = e => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = joy.mag = 0; $('joy').style.display = 'none'; $('joyKnob').style.transform = ''; } if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
-addEventListener('wheel', e => { cam.dist = clamp(cam.dist + e.deltaY * .008, 3.5, 15); }, { passive: true });
+addEventListener('wheel', e => { const [lo, hi] = cam.zoom || [3.5, 15]; cam.dist = clamp(cam.dist + e.deltaY * .008, lo, hi); }, { passive: true });
 $('actBtn').onclick = () => D.active ? D.advance() : cardOpen ? closeCard() : act();
 $('jumpBtn').onclick = () => jump();
 

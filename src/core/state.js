@@ -23,8 +23,16 @@ export const INDOORS = [];
 
 // Lorelai's house sits at the end of its own lane, east of Main Street. The lane and yard are walkable,
 // and trees keep `pad` units clear of them (see world/trees.js).
-export const GILMORE = { x: 47, z: 51.5 };
-export const GILMORE_LOT = [{ x0: 3, x1: 34, z0: 48.3, z1: 52.7 }, { x0: 30.5, x1: 58, z0: 38, z1: 66 }]; // lane, yard
+// The Gilmore house was first laid out east of Main Street, at LAYOUT. It now sits west of the
+// square by the pond and the bridge, turned round (180°) to face them. gpos() maps a point from
+// the original layout to where it is now, so the house's yard, drive and Jeep all move with it.
+const LAYOUT = { x: 47, z: 51.5 };
+export const GILMORE = { x: -61, z: 21, rot: Math.PI / 2 };
+export function gpos(x, z) { return { x: GILMORE.x - (x - LAYOUT.x), z: GILMORE.z - (z - LAYOUT.z) }; }
+export const GILMORE_LOT = [
+  { x0: GILMORE.x - 14, x1: GILMORE.x + 16.5, z0: GILMORE.z - 14.5, z1: GILMORE.z + 13.5 },   // yard
+  { x0: GILMORE.x + 15, x1: GILMORE.x + 24, z0: GILMORE.z - 2.6, z1: GILMORE.z + 4.6 },       // short drive out to the square
+];
 // Extra walkable lots out of town (e.g. the Dragonfly Inn grounds): { x0, x1, z0, z1, name }.
 // Trees keep clear of them too. Places push their lot here before world/trees.js runs.
 export const LOTS = [];

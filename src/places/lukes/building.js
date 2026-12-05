@@ -185,17 +185,53 @@ export const LUKES = (() => {
   col(ccx, cz, clen / 2 + .1, .47);
   for (let i = 0; i <= 40; i++) { const t = i / 40, pp = new V(cx0 + clen * t, .97 - .1 * Math.sin(PI * ((i % 5) / 5)), cz + .48); g.localToWorld(pp); addBulb(pp, 'warm', { s: .6 }); }
   // things on the counter
-  box(.55, .38, .38, std(0x8a5a2a, { r: .6 }), -5.1, 1.27, cz - .1, g, false); box(.5, .06, .3, std(0xd9b46a, { m: .5, r: .4 }), -5.1, 1.47, cz - .1, g, false);
+  box(.55, .38, .38, std(0x8a5a2a, { r: .6 }), -4.9, 1.27, cz - .1, g, false); box(.5, .06, .3, std(0xd9b46a, { m: .5, r: .4 }), -4.9, 1.47, cz - .1, g, false);
   { const tg = new THREE.Group(); tg.position.set(-4.3, 1.08, cz - .15); g.add(tg); tg.updateMatrixWorld(true);
     for (let i = 0; i < 3; i++) mesh(new THREE.ConeGeometry(.18 - i * .05, .22, 8), std(0x1b4a33, { flat: true }), 0, .12 + i * .13, 0, tg, false);
     for (let i = 0; i < 14; i++) { const t = i / 14, a2 = t * PI * 6, rr = .16 * (1 - t) + .02; const bp = new V(Math.cos(a2) * rr, .05 + t * .4, Math.sin(a2) * rr); tg.localToWorld(bp); addBulb(bp, 'multi', { s: .45 }); } }
-  const domeM = new THREE.MeshStandardMaterial({ color: 0xe8f0ff, transparent: true, opacity: .25, roughness: .05, depthWrite: false });
-  for (const [x, c] of [[-2.0, 0xd59a52], [-.6, 0xb8453a], [3.0, 0xe8d9b0]]) {
-    mesh(new THREE.CylinderGeometry(.22, .1, .2, 16), chrome, x, 1.18, cz - .12, g, false); mesh(new THREE.CylinderGeometry(.2, .2, .08, 16), std(c, { r: .8 }), x, 1.31, cz - .12, g, false);
-    mesh(new THREE.SphereGeometry(.25, 16, 10, 0, PI * 2, 0, PI / 2), domeM, x, 1.28, cz - .12, g, false);
+  // cakes on the two ends of the counter (no stool in front of either, so they never block the view):
+  // a layer cake on the right corner, a lattice cherry pie on the left, each on a stand under a glass dome
+  {
+    const glassM = new THREE.MeshPhysicalMaterial({ color: 0xf2f6ff, transparent: true, opacity: .18, roughness: .04, metalness: 0, transmission: 0, depthWrite: false, side: THREE.DoubleSide });
+    const stand = (x, z) => { const st = new THREE.Group(); st.position.set(x, 1.08, z); g.add(st);
+      mesh(new THREE.CylinderGeometry(.12, .15, .03, 20), chrome, 0, .015, 0, st, false); mesh(new THREE.CylinderGeometry(.03, .045, .16, 12), chrome, 0, .1, 0, st, false);
+      mesh(new THREE.CylinderGeometry(.24, .23, .025, 28), std(0xf7f4ee, { r: .25 }), 0, .19, 0, st, false);
+      mesh(new THREE.SphereGeometry(.27, 24, 12, 0, PI * 2, 0, PI / 2), glassM, 0, .2, 0, st, false).scale.y = 1.25;
+      mesh(SPHERE, chrome, 0, .55, 0, st, false).scale.setScalar(.03);
+      return st; };
+    // layer cake with a slice cut out so you can see the layers
+    { const st = stand(3.3, cz - .08), c = new THREE.Group(); c.position.y = .205; c.rotation.y = .6; st.add(c);
+      const cut = PI / 3.5, R0 = .17, H0 = .22, FROST = std(0xfbf4ea, { r: .8 }), SPONGE = std(0xe9c48a, { r: .95 }), JAM = std(0xb3263a, { r: .5 });
+      mesh(new THREE.CylinderGeometry(R0, R0, H0, 36, 1, false, cut, PI * 2 - cut), FROST, 0, H0 / 2, 0, c, false);
+      // the cut faces: sponge / cream / jam / sponge / frosting top, drawn as stripes
+      const lay = new THREE.CanvasTexture((() => { const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const x = cv.getContext('2d');
+        const bands = [['#fbf4ea', 10], ['#e9c48a', 40], ['#b3263a', 6], ['#fbf4ea', 10], ['#e9c48a', 40], ['#fbf4ea', 22]]; let y = 128;
+        for (const [col, h] of bands) { y -= h; x.fillStyle = col; x.fillRect(0, y, 64, h); } x.fillStyle = 'rgba(120,80,30,.15)'; for (let k = 0; k < 120; k++) x.fillRect(Math.random() * 64, 30 + Math.random() * 90, 2, 2); return cv; })());
+      lay.colorSpace = THREE.SRGBColorSpace;
+      const faceM = new THREE.MeshStandardMaterial({ map: lay, roughness: .9, side: THREE.DoubleSide });
+      for (const a of [0, cut]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(R0, H0), faceM); f.position.set(Math.sin(a) * R0 / 2, H0 / 2, Math.cos(a) * R0 / 2); f.rotation.y = a + PI / 2; c.add(f); }
+      for (let i = 0; i < 14; i++) { const a = cut + (i + .5) / 14 * (PI * 2 - cut); mesh(SPHERE, FROST, Math.sin(a) * (R0 - .02), H0 + .012, Math.cos(a) * (R0 - .02), c, false).scale.set(.022, .018, .022); if (i % 2) mesh(SPHERE, JAM, Math.sin(a) * (R0 - .02), H0 + .035, Math.cos(a) * (R0 - .02), c, false).scale.setScalar(.014); }
+      for (let i = 0; i < 18; i++) { const a = cut + (i + .5) / 18 * (PI * 2 - cut); mesh(SPHERE, FROST, Math.sin(a) * R0, .012, Math.cos(a) * R0, c, false).scale.set(.018, .014, .018); }
+      mesh(SPHERE, std(0xd8d0e0, { r: .4, m: .3 }), 0, H0 + .02, 0, c, false).scale.set(.035, .02, .035);   // sugar snowflake
+    }
+    // lattice cherry pie with one slice gone
+    { const st = stand(-5.47, cz - .08), p2 = new THREE.Group(); p2.position.y = .205; p2.rotation.y = -.4; st.add(p2);
+      const cut = PI / 4, CR = std(0xd9a25a, { r: .8 }), CH2 = std(0x9e1426, { r: .35 }), TIN = std(0xb8bcc4, { r: .35, m: .7 });
+      mesh(new THREE.CylinderGeometry(.19, .15, .05, 32, 1, true), TIN, 0, .025, 0, p2, false);
+      mesh(new THREE.CylinderGeometry(.175, .175, .045, 32, 1, false, cut, PI * 2 - cut), CH2, 0, .028, 0, p2, false);
+      for (let i = 0; i < 30; i++) { const a = cut + (i + .5) / 30 * (PI * 2 - cut); mesh(SPHERE, CR, Math.sin(a) * .18, .05, Math.cos(a) * .18, p2, false).scale.set(.022, .016, .022); }
+      for (let k = -2; k <= 2; k++) for (const r of [0, PI / 2]) { const len = 2 * Math.sqrt(Math.max(0, .17 ** 2 - (k * .06) ** 2)); const b = box(len, .012, .022, CR, 0, .054, 0, p2, false);
+        const o = new V(0, 0, k * .06).applyAxisAngle(new V(0, 1, 0), r); b.position.set(o.x, .054, o.z); b.rotation.y = r; }
+      // hide the lattice over the missing slice with the dish's cut face (cherry filling showing)
+      for (const a of [0, cut]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(.175, .045), std(0x7a0f1c, { r: .5 })); f.position.set(Math.sin(a) * .0875, .028, Math.cos(a) * .0875); f.rotation.y = a + PI / 2; p2.add(f); }
+      const gap = new THREE.Mesh(new THREE.CylinderGeometry(.176, .176, .03, 16, 1, false, -.02, cut + .04), std(0xf7f4ee, { r: .25 })); gap.position.y = .06; p2.add(gap);
+    }
   }
+  // light over the stools so you can see faces at the counter
+  for (const x of [-2.6, 1.4]) lightSpots.push({ pos: L2W(x, 2.7, cz + 1.1), color: 0xffd9a8, int: 3.5 });
   for (const x of [-3.4, -1.3, .8, 2.2]) { box(.14, .12, .08, chrome, x, 1.14, cz + .2, g, false); mesh(new THREE.CylinderGeometry(.04, .045, .16, 8), std(0x8a4a1a, { r: .2 }), x + .22, 1.16, cz + .2, g, false); }
-  box(.42, .3, .34, std(0x9a7a3a, { m: .7, r: .35 }), 3.25, 1.23, cz - .05, g, false); box(.3, .12, .02, glow(.9, .7, .3), 3.25, 1.36, cz - .23, g, false);
+  // the cash register sits on the back bar now (the cake has the counter corner)
+  box(.42, .3, .34, std(0x9a7a3a, { m: .7, r: .35 }), 4.05, 1.2, bbz, g, false); box(.3, .12, .02, glow(.9, .7, .3), 4.05, 1.33, bbz + .18, g, false);
   // wooden stools with red seats
   const stoolZ = cz + .85;
   for (let i = 0; i < 8; i++) {
@@ -204,7 +240,7 @@ export const LUKES = (() => {
     mesh(new THREE.CylinderGeometry(.22, .2, .06, 16), wood, x, .71, stoolZ, g, false);
     for (let k = 0; k < 4; k++) { const a2 = k / 4 * PI * 2 + PI / 4; mesh(cylBetween(new V(x + Math.cos(a2) * .14, .7, stoolZ + Math.sin(a2) * .14), new V(x + Math.cos(a2) * .22, 0, stoolZ + Math.sin(a2) * .22), .025, .03, 5), wood, 0, 0, 0, g, false); }
     mesh(new THREE.TorusGeometry(.17, .015, 4, 14), wood, x, .3, stoolZ, g, false).rotation.x = PI / 2;
-    SEATS.push({ pos: L2W(x, 0, stoolZ), h: .84, rot: p.rot + PI, name: 'a counter stool' });
+    SEATS.push({ pos: L2W(x, 0, stoolZ), h: .84, rot: p.rot + PI, name: 'a counter stool', order: 'coffee' });   // sitting here, E orders
   }
   // retro tables: speckled tops with chrome edges, chrome chairs in red and mustard vinyl
   const speck = canvasTex(128, 128, (x) => { x.fillStyle = '#e9e6de'; x.fillRect(0, 0, 128, 128); for (let k = 0; k < 500; k++) { x.fillStyle = ['rgba(90,90,100,.35)', 'rgba(180,150,120,.35)'][k % 2]; x.fillRect(Math.random() * 128, Math.random() * 128, 2, 1); } });

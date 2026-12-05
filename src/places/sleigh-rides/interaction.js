@@ -10,9 +10,12 @@ import { cam } from '../../game/input.js';
 import { D } from '../../interactions/director.js';
 import { camera } from '../../core/engine.js';
 import { RIDE, STOPS, route } from './building.js';
+import { tick } from '../../ui/checklist.js';
 
 const smooth = t => t * t * (3 - 2 * t);
 const ARRIVE = {
+  start: ['Main Street', 'Back at the start of Main Street, by the welcome sign and its snowman family.'],
+  gilmore: ['The Gilmore House', 'Pulled up at the end of the drive. The porch light is on, the Jeep is parked crooked, and the pond glitters just across the snow.'],
   lukes: ["Luke's", 'Dropped off right outside the diner. Through the window: coffee, pie, and the comforting clatter of a grill that never quite stops.'],
   gazebo: ['The Gazebo', 'Dropped off at the edge of the green. The gazebo glows in the middle of the square like the town’s own snow globe.'],
   books: ['The Bookshop', 'Right at the bookshop door. The windows are fogged up, and it smells like old paper from here.'],
@@ -25,14 +28,22 @@ const ON_THE_WAY = [
   'Every window you pass has a candle in it, like the town is lighting the way.',
 ];
 
-for (const S of STOPS) addInteraction({ id: 'sleigh-' + S.id, title: 'Sleigh Rides', pos: S.stand, r: 1.8, prompt: 'Take a sleigh ride',
+const ITS = {};
+for (const S of STOPS) ITS[S.id] = addInteraction({ id: 'sleigh-' + S.id, title: 'Sleigh Rides', pos: S.stand.clone(), r: 1.8, prompt: 'Take a sleigh ride',
   run: d => ride(d, S) });
+// Where the sleigh is parked, its prompt covers the whole sleigh (either side, front or back);
+// at the other stops it's just the sign.
+function syncStops() {
+  for (const S of STOPS) { const it = ITS[S.id]; if (!it) continue;
+    if (RIDE.at === S) { it.pos.copy(RIDE.g.localToWorld(new V(0, 0, -.7))); it.r = 3.6; } else { it.pos.copy(S.stand); it.r = 1.8; } }
+}
+syncStops();
 
 async function ride(d, here) {
   // 1. the sleigh comes to you if it's parked somewhere else
   if (RIDE.at !== here) {
     await d.fade(1, .35);
-    RIDE.place(here.pos, here.rot); RIDE.at = here;
+    RIDE.place(here.pos, here.rot); RIDE.at = here; syncStops();
     const v = stopView(here); d.place(v.pos, v.look);
     await d.fade(0, .5); SFX.jingle(1.2, .8); SFX.hoof(1);
     await d.say('Sleigh Rides', 'The sleigh jingles up to the stop. The driver tips his hat like this is the most important appointment of his night.', 1.0);
@@ -100,12 +111,14 @@ async function ride(d, here) {
 
   // 4. hop out
   await d.fade(1, .35);
-  RIDE.at = to; player.sitting = null;
+  RIDE.at = to; syncStops(); player.sitting = null;
   player.pos.set(to.stand.x, 0, to.stand.z); player.vel.set(0, 0, 0);
   const f = dirFrom(to.look, to.stand); player.g.rotation.y = Math.atan2(f.x, f.z); player.g.position.copy(player.pos);
   cam.yaw = Math.atan2(-f.x, -f.z); cam.pitch = .3; cam.dist = 7.5; cam.target.copy(player.pos).add(new V(0, 1.45, 0));
   d.place(player.pos.clone().addScaledVector(f, -6.5).add(new V(0, 2.6, 0)), player.pos.clone().addScaledVector(f, 4).add(new V(0, 1.6, 0)));
   await d.wait(.15); await d.fade(0, .5);
+  if (to.id === 'inn') tick('inn');
+  if (to.id === 'gazebo') tick('gazebo');
   const [who, text] = ARRIVE[to.id]; await d.say(who, text, 1.2);
 }
 // camera for choosing a destination: across the sleigh from the building, looking back at you and the sleigh

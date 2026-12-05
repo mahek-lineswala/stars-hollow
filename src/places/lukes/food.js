@@ -1,4 +1,5 @@
-// Diner food: plain coffee, candy cane coffee and the Santa Burger.
+// Diner food: plain coffee, candy cane coffee, the Santa Burger and a slice of cherry pie.
+// Plates are always child 0, so scenes can lift the food off the plate (see interaction.js).
 import * as THREE from 'three';
 import { mesh, box, std, SPHERE } from '../../core/materials.js';
 import { PI } from '../../core/utils.js';
@@ -35,5 +36,15 @@ export function makeSantaBurger() {
   for (let i = 0; i < 9; i++) { const a = PI * .15 + i / 8 * PI * .7; mesh(SPHERE, cheese, Math.cos(a) * .11, .1 - Math.sin(a) * .015, Math.sin(a) * .11, g, false).scale.set(.035, .03, .03); }
   for (const s of [-1, 1]) { mesh(SPHERE, cheese, s * .03, .15, .095, g, false).scale.set(.035, .015, .015); mesh(SPHERE, std(0x1b1b20, { r: .3 }), s * .035, .185, .085, g, false).scale.setScalar(.012); }
   mesh(SPHERE, std(0xe88a8a), 0, .165, .11, g, false).scale.setScalar(.014);
+  return g;
+}
+export function makePie() {
+  const g = new THREE.Group(), crust = std(0xd9a25a, { r: .75 }), cherry = std(0x9e1426, { r: .35 });
+  mesh(new THREE.CylinderGeometry(.2, .2, .02, 22), std(0xf7f4ee, { r: .3 }), 0, .01, 0, g, false); // plate
+  const w = PI / 3.2, wedge = (r, h, y, m) => { const me = mesh(new THREE.CylinderGeometry(r, r, h, 16, 1, false, -w / 2, w), m, 0, y, -.07, g, false); return me; };
+  wedge(.17, .025, .035, crust); wedge(.165, .05, .072, cherry); wedge(.17, .02, .105, crust);
+  for (let i = 0; i < 3; i++) { const a = -w / 2 + (i + .5) * w / 3; box(.012, .012, .15, std(0xe8b870, { r: .7 }), Math.sin(a) * .09, .118, -.07 + Math.cos(a) * .09, g, false).rotation.y = a; }
+  mesh(SPHERE, std(0xfbf7f0, { r: .9 }), 0, .14, .02, g, false).scale.set(.04, .03, .04);       // whipped cream
+  mesh(SPHERE, cherry, 0, .175, .02, g, false).scale.setScalar(.018);
   return g;
 }

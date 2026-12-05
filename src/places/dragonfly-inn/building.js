@@ -1,8 +1,8 @@
 // THE DRAGONFLY INN: a big yellow country inn at the end of the north road, out past the edge of town.
 // You get there by sleigh (the stop is where the north road leaves the square). It's walk-in:
 // a front porch, a lobby with the front desk and stairs, a sitting room with a fireplace and a tree,
-// and a kitchen with things simmering on the stove. While you're inside, the upper floor and roof hide
-// (a dollhouse view), see innTick() in interaction.js.
+// and a kitchen with things simmering on the stove. Inside, the ceiling and walls stay up and the
+// camera goes over your shoulder: see game/indoor-cam.js.
 // Anything that moves, hides or animates is marked userData.dynamic so core/optimize.js leaves it unmerged.
 import * as THREE from 'three';
 import { scene } from '../../core/engine.js';
@@ -16,6 +16,7 @@ import { lamp } from '../../world/lamps.js';
 
 // The inn's grounds are walkable; trees keep clear of them (see core/state.js LOTS).
 LOTS.push({ x0: -24, x1: 24, z0: -130, z1: -86, name: 'The Dragonfly Inn' });
+LOTS.push({ x0: -4.3, x1: 4.3, z0: -90, z1: -38, name: 'The Road to the Inn' });   // the road itself is walkable too
 // The horizon hills (world/ground.js) are huge random ellipsoids; push back any that would swallow the inn.
 { const HILL = std(0xcdd6f0, { r: 1 }), pts = [];
   for (let x = -26; x <= 26; x += 6.5) for (let z = -134; z <= -78; z += 7) pts.push(new V(x, 1, z));
@@ -102,7 +103,7 @@ export const INN = (() => {
   wall(4, 4.2, Z0 + T, 2.4, FL, CY, PAPER); wall(4, 4.2, 4.4, Z1 - T, FL, CY, PAPER); wall(4, 4.2, 2.4, 4.4, FL + 2.4, CY, PAPER, { collide: false });
   // sitting room arch: two stubs and a beam at x = -3
   wall(-3.2, -3.0, Z0 + T, -3.6, FL, CY, PAPER); wall(-3.2, -3.0, 4.4, Z1 - T, FL, CY, PAPER); wall(-3.2, -3.0, -3.6, 4.4, CY - .55, CY, TRIM, { collide: false });
-  // ceiling (part of the upper floor, so it hides in the dollhouse view)
+  // ceiling (part of the upper floor)
   wall(X0, X1, Z0, Z1, CY, CY + .25, CEIL, { parent: up, collide: false });
 
   /* ---------------- outside: windows, door, porch ---------------- */
@@ -276,7 +277,7 @@ export const INN = (() => {
     lineAt(i, k) { const u = (W2x(i, k)), v = (150 + Math.min(i, 2) * 165 + (k > .5 ? 50 : 0)) / 680; return new V(-(u - .5) * .62, .055, -(v - .5) * .41 + .02); },
   };
   function W2x(i, k) { return (512 + 60 + k * 380) / 1024; }
-  // staircase along the back wall up to a landing (the floor above hides in the dollhouse view)
+  // staircase along the back wall up to a landing (the floor above is the ceiling you see inside)
   { const st = new THREE.Group(); g.add(st);
     const SZ = Z0 + T + .6, RUN = .3, RISE = .3, N = 12, X0S = -2.75;
     const RUNNER = std(0x7d2430, { r: .9 }), PAINT = std(0xf3efe6, { r: .7 });
@@ -448,7 +449,7 @@ export const INN = (() => {
   lightSpots.push({ pos: L(0, FL + 2.6, Z1 + 1.8), color: 0xffb46a, int: 9 }, { pos: L(-6, FL + 2.6, Z1 + 1.8), color: 0xffb46a, int: 6 }, { pos: L(6, FL + 2.6, Z1 + 1.8), color: 0xffb46a, int: 6 });
   for (const m of occ) occluders.push(m);
 
-  /* ---------------- dollhouse hide/show ---------------- */
+  /* ---------------- inside: ceiling + walls stay (shoulder camera) ---------------- */
   const M4 = new THREE.Matrix4(), QI = new THREE.Quaternion(), SV = new V(), idx = new Map();
   function hideBulbs(list, hide) {
     if (!townBulbs) return; if (!idx.size) townBulbs.list.forEach((b, i) => idx.set(b, i));
@@ -460,10 +461,10 @@ export const INN = (() => {
     treeAt: TREEP, isIn: false,
     porch: L(0, 0, Z1 + 1.6), deskFront: L(DX - .95, 0, -2.6), fireSeat: L(-7.6, 0, 2.0), stove: L(KX - .1, 0, Z0 + T + 1.5), kitchenDoor: L(4.1, 0, 3.4),
     inside(p) { const q = g.worldToLocal(p.clone()); return Math.abs(q.x) < W / 2 - T && q.z > -D / 2 + T && q.z < D / 2 - T + .05; },
+    /** Inside, the ceiling and walls stay up: the shoulder camera works with them (walls push it in). */
     refresh() {
-      up.visible = !this.isIn; hideBulbs(upperBulbs, this.isIn);
-      if (this.isIn) { for (const m of occ) { const i = occluders.indexOf(m); if (i >= 0) occluders.splice(i, 1); } }
-      else for (const m of occ) if (!occluders.includes(m)) occluders.push(m);
+      up.visible = true; hideBulbs(upperBulbs, false);
+      for (const m of occ) if (!occluders.includes(m)) occluders.push(m);
     },
   };
   INDOORS.push({ name: 'Inside the Dragonfly Inn', inside: p => api.inside(p), toast: '🕯️ The Dragonfly Inn · fire in the sitting room, something simmering in the kitchen' });

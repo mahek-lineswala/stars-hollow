@@ -1,22 +1,24 @@
 // Everything you can do at Lorelai's house, plus houseTick(): doors that open as you walk up,
-// and the dollhouse camera (roof + upstairs hide, camera tilts down) while you're inside.
+// and the close over-the-shoulder camera while you're inside (game/indoor-cam.js).
 // The zone name, snow fade and entry toast come from the INDOORS entry in building.js.
 import { V, PI, clamp } from '../../core/utils.js';
 import { SFX } from '../../audio/sfx.js';
 import { addInteraction, onEnd } from '../../interactions/helpers.js';
 import { LORELAI as H } from './building.js';
-import { G } from '../../core/state.js';
+import { G, SEATS, lightSpots } from '../../core/state.js';
 import { player } from '../../characters/player.js';
 import { sitDown } from '../../game/logic.js';
+import { indoorCam } from '../../game/indoor-cam.js';
+import { showLetter } from '../../ui/letter.js';
 import { cam } from '../../game/input.js';
 import { D } from '../../interactions/director.js';
-import { camera } from '../../core/engine.js';
+import { camera, scene } from '../../core/engine.js';
 import { burst, floatIcons, smoke } from '../../fx/effects.js';
 
 const FL = H.FL, L = H.L;
 
 /* ---------------- per-frame: doors + inside camera ---------------- */
-let wasIn = false, camEase = 0, saved = null, easeFrom = 0;
+let wasIn = false;
 export function houseTick(dt) {
   const inside = G.state === 'play' && H.inside(player.pos);
   for (const dr of H.doors) {
@@ -25,18 +27,9 @@ export function houseTick(dt) {
     if (prev === 0 && dr.t > 0) SFX.creak();
     dr.hinge.rotation.y = dr.open * dr.t * dr.t * (3 - 2 * dr.t);
   }
-  if (inside !== wasIn) {
-    wasIn = inside; H.isIn = inside; H.refresh();
-    if (inside) { saved = { pitch: cam.pitch, dist: cam.dist }; camEase = 1; easeFrom = G.clock; }
-    else if (saved) { camEase = -1; easeFrom = G.clock; }
-  }
-  // ease the camera to a high, tilted-down view inside (and back out); a mouse drag cancels the ease
-  if (camEase && !D.active) {
-    if (cam.lastDrag > easeFrom) camEase = 0;
-    else { const tp = camEase > 0 ? 1.05 : saved.pitch, td = camEase > 0 ? 7.2 : saved.dist, k = 1 - Math.exp(-3 * dt);
-      cam.pitch += (tp - cam.pitch) * k; cam.dist += (td - cam.dist) * k;
-      if (Math.abs(tp - cam.pitch) < .01 && Math.abs(td - cam.dist) < .05) camEase = 0; }
-  }
+  if (inside !== wasIn) { wasIn = inside; H.isIn = inside; H.refresh(); }
+  // close over-the-shoulder camera inside (see game/indoor-cam.js)
+  indoorCam('gilmore', inside, dt);
 }
 
 /* ---------------- outside ---------------- */
@@ -73,14 +66,26 @@ addInteraction({ id: 'jeep', title: "Lorelai's Jeep", pos: H.jeep.pos.clone(), r
 
 addInteraction({ id: 'mailbox', title: 'The Gilmore Mailbox', pos: H.mailbox.pos.clone(), r: 2.0, prompt: 'Check the mailbox',
   run: async d => {
-    const M = H.mailbox;
+    const M = H.mailbox, Lt = M.letter, rest = Lt.position.clone();
+    onEnd(d, () => { Lt.visible = false; Lt.position.copy(rest); Lt.rotation.set(0, 0, 0); M.flag.rotation.x = PI / 2; });
     await d.walkTo([M.g.localToWorld(new V(0, 0, 1.3))]); await d.face(M.pos);
     await d.shot(M.g.localToWorld(new V(1.4, 1.7, 2.4)), M.g.localToWorld(new V(0, 1.15, 0)), 1.2);
     SFX.creak(); await d.tween(.4, k => { M.flag.rotation.x = PI / 2 * (1 - k); });
-    M.letter.visible = true; SFX.rustle(); await d.tween(.5, k => { M.letter.position.z = .3 + k * .35; M.letter.position.y = 1.15 + k * .08; });
-    await d.say('The Mailbox', 'A Christmas card from the grandparents in Hartford, with a note underneath in perfect handwriting: Friday night dinner is still on. Formal attire.');
-    await d.say('The Mailbox', 'Also a flyer for the town holiday pageant, and a newsletter with very strong opinions about sidewalk salt.');
-    M.letter.visible = false; M.letter.position.set(0, 1.15, .3);
+    // a red envelope slides out, then lifts up and turns toward you while the camera leans in
+    Lt.visible = true; SFX.rustle();
+    await d.tween(.55, k => { const e = k * k * (3 - 2 * k); Lt.position.set(0, 1.15 + e * .05, .3 + e * .4); });
+    d.shot(M.g.localToWorld(new V(1.35, 1.55, .25)), M.g.localToWorld(new V(0, 1.36, .8)), .9);
+    await d.tween(.8, k => { const e = k * k * (3 - 2 * k); Lt.position.set(0, 1.2 + e * .22, .7 + e * .15); Lt.rotation.x = e * 1.25; });
+    SFX.chimeUp && SFX.chimeUp();
+    await showLetter({
+      cover: 'Merry Christmas',
+      lines: ['Dearest Lorelai and Rory,', 'Wishing you both a very merry Christmas and a peaceful New Year.', 'Your father has already lit the fire and is pretending not to look forward to seeing you.', '*Friday night dinner is still on. Seven o’clock sharp.', 'Do try to wear something with sleeves.'],
+      sign: 'With love, Mom & Dad', from: 'Emily & Richard Gilmore · Hartford',
+    });
+    d.bubble(player.g, 'Friday night dinner is still on!', 2.2, 2.4);
+    await d.tween(.5, k => { Lt.position.y = 1.42 - k * .27; Lt.position.z = .85 - k * .55; Lt.rotation.x = 1.25 * (1 - k); });
+    Lt.visible = false; SFX.creak(); await d.tween(.35, k => { M.flag.rotation.x = PI / 2 * k; });
+    await d.wait(1.2);
   } });
 
 /* ---------------- inside ---------------- */
@@ -109,26 +114,61 @@ addInteraction({ id: 'movienight', title: 'The Living Room', pos: L(1.6, 0, 2.75
     await d.say('Movie Night', 'Chinese food, a pizza, and a bowl of popcorn for balance. Somebody hits pause to argue about the plot before the opening credits are over.');
   } });
 
-addInteraction({ id: 'gcoffee', title: 'The Kitchen', pos: L(-.7, 0, -3.1), r: 1.5, prompt: 'Brew a pot of coffee',
+addInteraction({ id: 'gcoffee', title: 'The Kitchen', pos: L(4.55, 0, -3.1), r: 1.5, prompt: 'Brew a pot of coffee',
   run: async d => {
-    const C = H.coffee;
-    await d.walkTo([L(-.75, 0, -3.05)]); await d.face(L(.2, 0, -3.05));
-    await d.shot(L(-1.5, FL + 1.85, -1.6), L(.15, FL + 1.1, -3.1), 1.3);
-    C.power(true); SFX.tick(); await d.wait(.5);
-    SFX.pour(); await d.tween(2.2, k => { C.fill.scale.y = Math.max(.01, k); });
-    smoke(C.steam, 8, 0xffffff, { gap: .3, grow: .5, rise: .35, op: .3, life: 2 });
-    C.mug.visible = true; C.mug.scale.setScalar(.01); await d.tween(.35, k => C.mug.scale.setScalar(Math.max(.01, k)));
-    floatIcons(C.steam, '☕', '#fff', 1, { size: .3 });
-    await d.say('The Kitchen', 'The coffee maker gurgles like it knows it is the most important appliance in this house. It is.');
-    await d.say('The Kitchen', 'One cup to wake up, one for the walk to the living room, and one that technically counts as a refill.');
-    C.power(false);
+    const C = H.coffee, M = C.g, K = C.carafe, mug = C.mug, W = (x, y, z) => M.localToWorld(new V(x, y, z));
+    const ease = k => k * k * (3 - 2 * k), back = k => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+    onEnd(d, () => { if (mug.parent !== M) M.attach(mug); C.reset(); player.pose = null; });
+    // aim the single stream mesh from a to b (both in the machine's local space)
+    const up = new V(0, -1, 0), dir = new V();
+    const aim = (a, b, wob) => { const s = C.stream; s.visible = true; s.position.copy(a); dir.subVectors(b, a); const len = dir.length(); s.quaternion.setFromUnitVectors(up, dir.normalize()); s.scale.set(wob, len, wob); };
+    await d.walkTo([L(4.5, 0, -3.05)]); await d.face(L(5.45, 0, -3.05));
+    d.place(L(5.2, FL + 1.85, -1.55), W(0, .3, 0));                // cut to the side (a slide from behind would pass through you)
+    await d.shot(L(4.9, FL + 1.7, -1.95), W(0, .3, 0), 1.0);
+    // 1. power on, then a slow push in while it brews: drip stream, rising coffee, a curl of steam
+    C.power(true); SFX.tick(); await d.wait(.35);
+    d.shot(W(.42, .45, .52), W(0, .22, .02), 3.4);
+    SFX.pour();
+    const drip0 = new V(0, .44, .04), drip1 = new V(0, .27, .04);
+    await d.every((dt, t) => { const k = Math.min(1, t / 3.2); C.fill.scale.y = Math.max(.01, .9 * ease(k)); aim(drip0, drip1.clone().setY(.07 + .19 * ease(k) + .02), .7 + .35 * Math.sin(t * 38)); return t > 3.2; }, 3.6);
+    C.stream.visible = false; smoke(W(0, .62, 0), 6, 0xffffff, { gap: .25, grow: .5, rise: .35, op: .3, life: 2 });
+    // 2. the mug slides over to the warming plate
+    const mugTo = new V(-.2, 0, .2); SFX.clink && SFX.clink();
+    d.shot(W(-.05, .42, .7), W(-.12, .14, .1), 1.6);
+    await d.tween(.6, k => { mug.position.lerpVectors(C.mugHome, mugTo, back(k)); });
+    // 3. lift the carafe, tilt, pour; the cup fills while the pot empties a little
+    const k0 = K.position.clone(), k1 = new V(-.02, .2, .17);
+    await d.tween(.45, k => K.position.lerpVectors(k0, k1, ease(k)));
+    await d.tween(.35, k => { K.rotation.z = .95 * ease(k); });
+    SFX.pour(); const spout = new V(), cupTop = new V(mugTo.x, .1, mugTo.z);
+    await d.every((dt, t) => { const k = Math.min(1, t / 1.4);
+      spout.set(-.095, .2, 0).applyEuler(K.rotation).add(K.position); aim(spout, cupTop, .9 + .25 * Math.sin(t * 30));
+      C.mfill.position.y = .01 + .085 * ease(k); C.fill.scale.y = .9 - .35 * k; return t > 1.4; }, 1.6);
+    C.stream.visible = false;
+    await d.tween(.3, k => { K.rotation.z = .95 * (1 - ease(k)); });
+    await d.tween(.4, k => K.position.lerpVectors(k1, k0, ease(k)));
+    smoke(W(mugTo.x, .2, mugTo.z), 4, 0xffffff, { gap: .3, rise: .3, op: .3, life: 1.6 });
+    // 4. pick it up and take that first, too-hot sip
+    await d.shot(L(5.2, FL + 1.55, -2.25), L(4.5, FL + 1.35, -3.05), .9);
+    const home = mug.position.clone(); scene.attach(mug); const from = mug.position.clone(), q0 = mug.quaternion.clone();
+    const fwd = new V(Math.sin(player.g.rotation.y), 0, Math.cos(player.g.rotation.y)), right = new V(fwd.z, 0, -fwd.x);
+    const mouth = player.g.localToWorld(new V(0, 1.6, .26));
+    let armK = 0; player.pose = () => player.arms.forEach((a, i) => { if (i === 0) return; a.rotation.x = -.35 - 1.4 * armK; a.rotation.z = -.25 * armK; });
+    await d.tween(.6, k => { const e = ease(k); armK = e; mug.position.lerpVectors(from, mouth, e); mug.quaternion.copy(q0); mug.rotateOnWorldAxis(right, -1.0 * e); });
+    SFX.sip(); smoke(mouth.clone().add(new V(0, .2, 0)), 3, 0xffffff, { gap: .3, rise: .3, op: .25, life: 1.2 }); floatIcons(mouth.clone().add(new V(0, .35, 0)), '☕', '#fff', 1, { size: .3 });
+    C.mfill.position.y -= .02; await d.wait(.7);
+    d.bubble(player.g, 'Ahh. Perfect.', 2.1, 1.8);
+    await d.tween(.5, k => { const e = ease(k); armK = 1 - e; mug.position.lerpVectors(mouth, from, e); mug.quaternion.copy(q0); mug.rotateOnWorldAxis(right, -1.0 * (1 - e)); });
+    M.attach(mug); mug.position.copy(home); mug.quaternion.identity(); player.pose = null;
+    C.power(false); await d.wait(.6);
   } });
 
-addInteraction({ id: 'fridge', title: 'The Kitchen', pos: L(-4.1, 0, -3.3), r: 1.4, prompt: 'Open the fridge',
+addInteraction({ id: 'fridge', title: 'The Kitchen', pos: L(1.15, 0, -3.3), r: 1.4, prompt: 'Open the fridge',
   run: async d => {
     onEnd(d, () => H.fridge.open(0));
-    await d.walkTo([L(-4.0, 0, -2.85)]); await d.face(L(-4.1, 0, -4.3));
-    await d.shot(L(-2.7, FL + 1.75, -2.2), L(-4.1, FL + 1.0, -4.0), 1.2);
+    await d.walkTo([L(.85, 0, -2.9)]); await d.face(L(1.15, 0, -4.3));
+    d.place(L(3.35, FL + 1.85, -2.2), L(1.1, FL + 1.05, -4.1));
+    await d.shot(L(2.95, FL + 1.75, -2.5), L(1.1, FL + 1.05, -4.1), 1.2);
     SFX.creak(); await d.tween(.5, k => H.fridge.open(k));
     await d.say('The Fridge', 'One lemon. Three mismatched condiments. A takeout menu, filed in here on purpose so nobody can lose it.');
     await d.say('The Fridge', 'The freezer is where the real food lives: ice cream, more ice cream, and a bag of peas that only gets used as an ice pack.');
@@ -150,11 +190,38 @@ const treeIt = addInteraction({ id: 'htree', title: 'The Christmas Tree', pos: L
     }
   } });
 
-addInteraction({ id: 'rory', title: "Rory's Room", pos: L(-4.6, 0, -6.9), r: 1.6, prompt: "Look at Rory's bookshelf",
+addInteraction({ id: 'rory', title: "Rory's Room", pos: L(-3.6, 0, -3.25), r: 1.6, prompt: "Look at Rory's bookshelf",
   run: async d => {
-    await d.face(L(-5.4, 0, -6.9));
-    await d.shot(L(-2.3, FL + 1.75, -5.7), L(-5.4, FL + 1.2, -7.0), 1.3);
+    await d.face(L(-4.4, 0, -3.25));
+    await d.shot(L(-1.6, FL + 1.75, -1.9), L(-4.37, FL + 1.2, -3.3), 1.3);
     SFX.rustle();
     await d.say("Rory's Room", 'Books on the shelves, books on the desk, books stacked under the bed, all in a system that makes perfect sense to exactly one person.');
     await d.say("Rory's Room", 'A reading list is pinned to the corkboard. Most of it is already crossed off, and it is only December.');
   } });
+
+/* ---------------- Rory's desk: sit down and the note on the corkboard catches your eye ---------------- */
+const roryChair = SEATS.find(st => st.name === "Rory's desk chair");
+if (roryChair) roryChair.onSit = async d => {
+  const N = H.roryNote, spot = { pos: L(.25, FL + 1.25, -3.35), color: 0xffd9a0, int: 0 };
+  lightSpots.push(spot);
+  onEnd(d, () => { N.draw(); N.mesh.rotation.z = 0; player.pose = null; const i = lightSpots.indexOf(spot); if (i >= 0) lightSpots.splice(i, 1); });
+  N.draw(0);                                               // the writing starts as a faint blur
+  await d.wait(.45);
+  await d.shot(L(-1.5, FL + 1.55, -2.9), L(.3, FL + 1.35, -3.85), 1.2);
+  // the desk lamp clicks on
+  SFX.tick(); await d.tween(.4, k => { spot.int = 1.8 * k; });
+  // she sits back and looks up at the board while the camera drifts in over her shoulder
+  let lean = 0; player.pose = () => { player.body.rotation.x = -.12 * lean; };
+  d.tween(.8, k => { lean = k * k * (3 - 2 * k); });
+  await d.shot(L(-.25, FL + 1.85, -3.67), N.at, 2.3);
+  // reading it, one word at a time (a soft gold underline follows along)
+  for (let i = 1; i <= N.words; i++) { N.draw(i, 1); await d.wait(i === N.words ? .5 : .3); }
+  N.draw(); SFX.sparkle(); burst(N.at, 0xffd36b, 14, .5, .4, .03);
+  await d.tween(.9, k => { N.mesh.rotation.z = Math.sin(k * PI * 3) * .06 * (1 - k); });
+  await d.wait(1.1);
+  // pull back to see her face
+  await d.shot(L(-.05, FL + 1.5, -2.9), L(-.45, FL + 1.25, -3.85), 1.2);
+  d.bubble(player.g, 'Ha. Fair point.', 1.9, 2.2);
+  await d.tween(.6, k => { lean = 1 - k; });
+  await d.wait(1.8);
+};

@@ -1,3 +1,4 @@
+import { showCoach } from './coach.js';
 import { $, isTouch } from '../core/utils.js';
 import { AudioSys } from '../audio/audio.js';
 import { OUTFITS, player, setOutfit } from '../characters/player.js';
@@ -24,9 +25,10 @@ renderLooks();
 { let saved = 0; try { saved = +(localStorage.getItem('sh_outfit') || 0) % 3; } catch (e) {} setOutfit(saved || 0); }
 export const openWardrobe = () => openCard('Wardrobe', 'Choose Your Look', 'Three winter outfits. Swap any time; press O to open this again.', '🧣', 'Done', null, 'lookExtra');
 $('lookBtn').onclick = openWardrobe;
-$('helpBtn').onclick = () => openCard('How to play', 'Controls', isTouch
-  ? 'Left thumb: drag to walk (push all the way to run). Right side: drag to look around. Tap the round button to interact, and the small one to jump. Light the town tree on the green whenever you like.'
-  : 'WASD or arrow keys to walk, Shift to run, Space to jump. Drag with the mouse to look around, scroll to zoom. Press E near places and people to interact, and near benches, the gazebo steps or Luke’s stools to sit. M toggles music, O changes your outfit. Luke’s door is open: walk in. Light the town tree on the green whenever you like.', '❄');
+// the ? button replays the first-time pointers (desktop); on touch it still explains the thumb controls
+$('helpBtn').onclick = () => isTouch
+  ? openCard('How to play', 'Controls', 'Left thumb: drag to walk (push all the way to run). Right side: drag to look around. Tap the round button to interact, and the small one to jump.', '❄', 'Got it')
+  : showCoach(true);
 export let toastTimer;
 export function toast(msg, ms = 2800) { $('toastText').textContent = msg; $('toast').classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), ms); }
 export let zoneCur = '';

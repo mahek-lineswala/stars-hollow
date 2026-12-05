@@ -14,6 +14,7 @@ import { cam } from '../../game/input.js';
 import { SFX } from '../../audio/sfx.js';
 import { onEnd } from '../../interactions/helpers.js';
 import { floatIcons, burst } from '../../fx/effects.js';
+import { tick } from '../../ui/checklist.js';
 
 /* ---------------- the hall ---------------- */
 const HX = -170, HZ = 160, W = 16, D = 12, CH = 4.6;
@@ -199,6 +200,7 @@ export async function townMeeting(d) {
     }
     SFX.applause(1.2 + rand(), .6);
   }
+  tick('meeting');
   // any other business
   { const [p, l] = FRONT(); await d.shot(p, l, 1.0); }
   await d.say('Madam Chair Opal Whitby', 'Is there any other business?');

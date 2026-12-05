@@ -60,7 +60,7 @@ export function makeDog(color) {
   mesh(SPHERE, DARK, 0, .6, .63, g, false).scale.setScalar(.035);
   const legs = []; for (const [x, z] of [[-.09, .22], [.09, .22], [-.09, -.22], [.09, -.22]]) { const l = new THREE.Group(); l.position.set(x, .32, z); g.add(l); box(.07, .3, .07, M, 0, -.15, 0, l, false); legs.push(l); }
   const tail = box(.05, .05, .25, M, 0, .55, -.38, g, false); tail.rotation.x = .7;
-  return { g, legs, tail, phase: 0 };
+  return { g, legs, tail, head, phase: 0 };
 }
 export const NOTE_TEX = canvasTex(128, 128, x => { x.fillStyle = '#ffe2a0'; x.font = '700 92px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('♪', 64, 70); });
 export const notes = []; for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: NOTE_TEX, transparent: true, opacity: 0, depthWrite: false })); s.scale.setScalar(.35); scene.add(s); notes.push({ s, life: 0 }); }
@@ -114,10 +114,19 @@ export const COOK = (() => {
 // --- skater on the pond
 export const SKATER = (() => {
   const n = person({ coat: 0xb02a3a, len: .3, hat: 'beanie', hatC: 0xf4efe6, pom: 0xb02a3a, hair: 0x2a1d18, longHair: true, skin: SKINS[0], legs: 0x22242c, scarf: 0xf4efe6, mitts: 0xf4efe6 });
-  n.kind = 'skate'; n.t = 0; npcCols.push(n.col = { r: .4, x: 0, z: 0 });
+  n.kind = 'skate'; n.t = 0; n.rx = 5.4; n.rz = 3.8; n.cz = 6.4; n.sp = .3; n.pose = 'ballet'; npcCols.push(n.col = { r: .4, x: 0, z: 0 });
   addNPC(n, ['Watch the skater', 'The pond', 'The Skater', 'Round and round the frozen pond, perfectly calm, hands in a little ballet pose, while you are still worried about the ice.', '⛸️'], 2.5);
   return n;
 })();
+// --- three more skaters, each on their own loop so the ice never looks crowded
+[
+  { o: { coat: 0x2f5a45, len: .3, hat: 'cap', hatC: 0x1d2b44, hair: 0x5a3020, skin: SKINS[2], legs: 0x2a2a30, scarf: 0xe8cf8a }, rx: 4.6, rz: 3.2, cz: 6.0, sp: -.26, t: 2.2, pose: 'hands',
+    talk: ['Say hello', 'The pond', 'A Backwards Skater', '“I can only skate backwards. Forwards is terrifying. Please don’t ask me to explain.” He glides off, looking over his shoulder, completely serene.', '⛸️'] },
+  { o: { coat: 0xe8cf8a, len: .25, hat: 'beanie', hatC: 0xc0262d, pom: 0xffffff, hair: 0x8a4a2a, skin: SKINS[1], legs: 0x3b5a9a, mitts: 0xc0262d, scale: .7 }, rx: 4.0, rz: 2.8, cz: -6.2, sp: .22, t: 4.1, pose: 'wobble',
+    talk: ['Say hello', 'The pond', 'A Small Skater', '“I fell down eleven times today! That’s a RECORD!” She says this with enormous pride, then falls down a twelfth time, on purpose, to show you.', '⛸️'] },
+  { o: { coat: 0x4a4f5c, len: .6, hat: 'tophat', hatC: 0x1a1a1e, hair: 0xcfcfcf, skin: SKINS[0], legs: 0x2a2a30, scarf: 0x7a2a30 }, rx: 5.6, rz: 3.9, cz: -6.4, sp: .15, t: 5.4, pose: 'behind',
+    talk: ['Say hello', 'The pond', 'An Elderly Gentleman', '“Sixty winters on this pond. The ice was better in eighty-seven, but don’t tell the ice I said so.” Hands clasped behind his back, he carries on at his own stately pace.', '⛸️'] },
+].forEach(c => { const n = person(c.o); n.kind = 'skate'; n.t = c.t; n.rx = c.rx; n.rz = c.rz; n.cz = c.cz; n.sp = c.sp; n.pose = c.pose; npcCols.push(n.col = { r: .4, x: 0, z: 0 }); addNPC(n, c.talk, 2.3); });
 // --- walkers around the square and on Main Street
 export const DOG = makeDog(0xc89a5a);
 [
@@ -149,11 +158,17 @@ export function updateNPCs(dt, t) {
       if (Math.abs(dx) <= .05) n.arms[0].rotation.x = -1.1 + Math.sin(t * 6) * .25;
     }
     else if (n.kind === 'skate') {
-      n.t += dt * .32; const lp = new V(Math.cos(n.t) * 5.0, 0, Math.sin(n.t) * 3.2); const wp = POND.g.localToWorld(lp);
-      const lp2 = new V(Math.cos(n.t + .05) * 5.0, 0, Math.sin(n.t + .05) * 3.2), wp2 = POND.g.localToWorld(lp2);
-      n.g.position.copy(wp).setY(.03); if (!(n.face > 0)) n.g.rotation.y = Math.atan2(wp2.x - wp.x, wp2.z - wp.z);
-      const glide = Math.sin(t * 2.2); n.legs[0].rotation.x = glide * .35; n.legs[1].rotation.x = -glide * .35;
-      n.arms[0].rotation.z = -1.0; n.arms[1].rotation.z = 1.0; n.body.rotation.z = glide * .08;
+      if (!(n.face > 0)) n.t += dt * n.sp;
+      // two loops, one on each side of the bridge (cz), so nobody skates under it
+      const rx = n.rx, rz = n.rz, cz = n.cz || 0, dir = Math.sign(n.sp), lp = new V(Math.cos(n.t) * rx, 0, cz + Math.sin(n.t) * rz), wp = POND.g.localToWorld(lp);
+      const lp2 = new V(Math.cos(n.t + .05 * dir) * rx, 0, cz + Math.sin(n.t + .05 * dir) * rz), wp2 = POND.g.localToWorld(lp2);
+      n.g.position.copy(wp).setY(.03);
+      if (!(n.face > 0)) n.g.rotation.y = Math.atan2(wp2.x - wp.x, wp2.z - wp.z) + (n.pose === 'hands' ? PI : 0);   // the backwards skater faces the other way
+      const glide = Math.sin(t * 2.2 + n.rx), sw = n.pose === 'behind' ? .2 : .35; n.legs[0].rotation.x = glide * sw; n.legs[1].rotation.x = -glide * sw;
+      if (n.pose === 'behind') { n.arms[0].rotation.set(.5, 0, .25); n.arms[1].rotation.set(.5, 0, -.25); n.body.rotation.x = .12; }
+      else if (n.pose === 'wobble') { n.arms[0].rotation.z = -1.3 + Math.sin(t * 5) * .4; n.arms[1].rotation.z = 1.3 + Math.sin(t * 5.3) * .4; n.body.rotation.z = Math.sin(t * 3.1) * .14; }
+      else if (n.pose === 'hands') { n.arms[0].rotation.z = -.5; n.arms[1].rotation.z = .5; n.body.rotation.z = glide * .06; }
+      else { n.arms[0].rotation.z = -1.0; n.arms[1].rotation.z = 1.0; n.body.rotation.z = glide * .08; }
       n.col.x = wp.x; n.col.z = wp.z;
     }
     else if (n.kind === 'circle' || n.kind === 'line') {
@@ -162,7 +177,7 @@ export function updateNPCs(dt, t) {
       if (n.kind === 'circle') {
         n.ang += n.dir * sp / n.r * dt; const x = Math.sin(n.ang) * n.r, z = Math.cos(n.ang) * n.r;
         n.g.position.set(x, 0, z); if (!(n.face > 0)) n.g.rotation.y = Math.atan2(Math.cos(n.ang) * n.dir, -Math.sin(n.ang) * n.dir);
-        if (n.dog) { const da = n.ang + n.dir * .07, dx = Math.sin(da) * (n.r - .7), dz = Math.cos(da) * (n.r - .7); DOG.g.position.set(dx, 0, dz); DOG.g.rotation.y = n.g.rotation.y; DOG.phase += dt * sp * 9; DOG.legs.forEach((l, i) => l.rotation.x = Math.sin(DOG.phase + (i % 2 ? PI : 0)) * .5); DOG.tail.rotation.y = Math.sin(t * 12) * .5; DOG.col.x = dx; DOG.col.z = dz; }
+        if (n.dog && !DOG.hold) { const da = n.ang + n.dir * .07, dx = Math.sin(da) * (n.r - .7), dz = Math.cos(da) * (n.r - .7); DOG.g.position.set(dx, 0, dz); DOG.g.rotation.y = n.g.rotation.y; DOG.phase += dt * sp * 9; DOG.legs.forEach((l, i) => l.rotation.x = Math.sin(DOG.phase + (i % 2 ? PI : 0)) * .5); DOG.tail.rotation.y = Math.sin(t * 12) * .5; DOG.col.x = dx; DOG.col.z = dz; }
       } else {
         n.z += n.zdir * sp * dt; if (n.z > 86) { n.zdir = -1; } if (n.z < 30) { n.zdir = 1; }
         n.g.position.set(-3.9, 0, n.z); if (!(n.face > 0)) n.g.rotation.y += ((n.zdir > 0 ? 0 : PI) - n.g.rotation.y) * Math.min(1, dt * 4);
@@ -177,5 +192,5 @@ export function updateNPCs(dt, t) {
   for (const it of interactables) if (it.npc) it.pos.copy(it.npc.g.position);
 }
 
-SEATS.forEach(st => interactables.push({ id: 'seat', seat: st, pos: st.pos, r: 1.0, prompt: 'Sit on ' + st.name }));
+SEATS.forEach(st => { if (!st.order) interactables.push({ id: 'seat', seat: st, pos: st.pos, r: 1.0, prompt: 'Sit on ' + st.name }); });   // counter stools: you sit by ordering
 
