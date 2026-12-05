@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 // Everything you can do at Lorelai's house, plus houseTick(): doors that open as you walk up,
 // and the close over-the-shoulder camera while you're inside (game/indoor-cam.js).
 // The zone name, snow fade and entry toast come from the INDOORS entry in building.js.
@@ -10,6 +11,7 @@ import { player } from '../../characters/player.js';
 import { sitDown } from '../../game/logic.js';
 import { indoorCam } from '../../game/indoor-cam.js';
 import { showLetter } from '../../ui/letter.js';
+import { noteInteraction } from '../../ui/checklist.js';
 import { cam } from '../../game/input.js';
 import { D } from '../../interactions/director.js';
 import { camera, scene } from '../../core/engine.js';
@@ -30,6 +32,39 @@ export function houseTick(dt) {
   if (inside !== wasIn) { wasIn = inside; H.isIn = inside; H.refresh(); }
   // close over-the-shoulder camera inside (see game/indoor-cam.js)
   indoorCam('gilmore', inside, dt);
+  mailTick(dt);
+}
+
+/* ---------------- unread mail: flag up, a red envelope peeking out, a bobbing "You've got mail" tag ----------------
+   Shown until you've checked the mailbox once (remembered in the browser). The tag is one sprite with a
+   tiny canvas texture, and the whole thing only animates while you're close enough to see it. */
+const MAILKEY = 'sh-mail-read';
+let mailRead = (() => { try { return localStorage.getItem(MAILKEY) === '1'; } catch { return false; } })();
+const mailTag = (() => {
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 96; const x = cv.getContext('2d');
+  x.fillStyle = 'rgba(16,20,44,.82)'; x.beginPath(); x.roundRect(4, 8, 312, 72, 36); x.fill(); x.strokeStyle = '#e9b949'; x.lineWidth = 3; x.stroke();
+  x.fillStyle = '#b3172b'; x.fillRect(26, 26, 46, 34); x.strokeStyle = '#fff3d6'; x.lineWidth = 3; x.beginPath(); x.moveTo(26, 26); x.lineTo(49, 46); x.lineTo(72, 26); x.stroke();
+  x.fillStyle = '#e9b949'; x.beginPath(); x.arc(49, 47, 5, 0, 7); x.fill();
+  x.fillStyle = '#fff6e0'; x.font = '800 30px Nunito, sans-serif'; x.textBaseline = 'middle'; x.fillText('You’ve got mail!', 88, 45);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+  sp.scale.set(2.1, .63, 1); sp.position.copy(H.mailbox.pos).add(new V(0, 2.3, 0)); sp.userData.dynamic = true; sp.renderOrder = 8; scene.add(sp); return sp; })();
+let mailT = 0;
+function setMailUnread(on) {
+  const M = H.mailbox; mailTag.visible = on; M.letter.visible = on;
+  M.letter.position.set(0, 1.15, on ? .34 : .3); M.letter.rotation.set(0, 0, 0); M.flag.rotation.x = on ? 0 : PI / 2;
+}
+setMailUnread(!mailRead);
+function mailTick(dt) {
+  if (mailRead || D.active) return;
+  const M = H.mailbox, d2 = (player.pos.x - M.pos.x) ** 2 + (player.pos.z - M.pos.z) ** 2;
+  if (d2 > 45 * 45) return;                                     // too far away to notice
+  mailT += dt;
+  mailTag.position.y = 2.3 + Math.sin(mailT * 2.4) * .1;     // bob
+  const s = 1 + Math.max(0, Math.sin(mailT * 4.8)) * .06; mailTag.scale.set(2.1 * s, .63 * s, 1);
+  M.letter.rotation.z = Math.sin(mailT * 3.1) * .08;            // the envelope wiggles in the slot
+  M.flag.rotation.x = Math.sin(mailT * 5.2) * .12;              // and the flag waggles
+  if ((mailT % 3) < dt) burst(M.pos.clone().add(new V(0, 1.45, .35)), 0xffd36b, 8, .5, .3, .05);
 }
 
 /* ---------------- outside ---------------- */
@@ -66,8 +101,9 @@ addInteraction({ id: 'jeep', title: "Lorelai's Jeep", pos: H.jeep.pos.clone(), r
 
 addInteraction({ id: 'mailbox', title: 'The Gilmore Mailbox', pos: H.mailbox.pos.clone(), r: 2.0, prompt: 'Check the mailbox',
   run: async d => {
-    const M = H.mailbox, Lt = M.letter, rest = Lt.position.clone();
-    onEnd(d, () => { Lt.visible = false; Lt.position.copy(rest); Lt.rotation.set(0, 0, 0); M.flag.rotation.x = PI / 2; });
+    const M = H.mailbox, Lt = M.letter, rest = new V(0, 1.15, .3);
+    mailRead = true; try { localStorage.setItem(MAILKEY, '1'); } catch { } mailTag.visible = false; Lt.visible = false; Lt.position.copy(rest); Lt.rotation.set(0, 0, 0); M.flag.rotation.x = PI / 2;
+    onEnd(d, () => setMailUnread(false));
     await d.walkTo([M.g.localToWorld(new V(0, 0, 1.3))]); await d.face(M.pos);
     await d.shot(M.g.localToWorld(new V(1.4, 1.7, 2.4)), M.g.localToWorld(new V(0, 1.15, 0)), 1.2);
     SFX.creak(); await d.tween(.4, k => { M.flag.rotation.x = PI / 2 * (1 - k); });
@@ -202,6 +238,7 @@ addInteraction({ id: 'rory', title: "Rory's Room", pos: L(-3.6, 0, -3.25), r: 1.
 /* ---------------- Rory's desk: sit down and the note on the corkboard catches your eye ---------------- */
 const roryChair = SEATS.find(st => st.name === "Rory's desk chair");
 if (roryChair) roryChair.onSit = async d => {
+  noteInteraction({ id: 'rorydesk' });
   const N = H.roryNote, spot = { pos: L(.25, FL + 1.25, -3.35), color: 0xffd9a0, int: 0 };
   lightSpots.push(spot);
   onEnd(d, () => { N.draw(); N.mesh.rotation.z = 0; player.pose = null; const i = lightSpots.indexOf(spot); if (i >= 0) lightSpots.splice(i, 1); });

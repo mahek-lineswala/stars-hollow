@@ -19,7 +19,7 @@ const glowSprite = (color, size, op = 1) => { const s = new THREE.Sprite(new THR
 const WK = 'sh-wishes';
 const wishes = (() => { try { return JSON.parse(localStorage.getItem(WK)) || []; } catch { return []; } })();
 const wishDir = i => { const a = POND.a + PI + (i * 0.37 % 1 - .5) * 1.2, y = .55 + (i * .23 % 1) * .3; return new V(Math.sin(a) * Math.sqrt(1 - y * y), y, Math.cos(a) * Math.sqrt(1 - y * y)); };
-const wishStar = i => { const s = glowSprite(0xffe2a0, 9); s.position.copy(wishDir(i)).multiplyScalar(340); sky.add(s); return s; };
+const wishStar = i => { const s = glowSprite(0xffe2a0, 3.2); s.position.copy(wishDir(i)).multiplyScalar(340); sky.add(s); return s; };
 wishes.forEach((w, i) => wishStar(i));
 
 /* Night on the bridge is dark: while a bridge scene runs, open up the exposure a little and hang a soft
@@ -36,13 +36,15 @@ function brighten(d, out) {
 let milky = null;
 function milkyWay() {
   if (milky) return milky;
-  const tex = canvasTex(512, 128, (x, w, h) => {
-    const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.5, 'rgba(150,170,255,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = gr; x.fillRect(0, 0, w, h);
-    for (let i = 0; i < 900; i++) { const yy = h / 2 + (Math.random() + Math.random() + Math.random() - 1.5) * h * .45; x.fillStyle = `rgba(255,255,255,${.2 + Math.random() * .7})`; x.fillRect(Math.random() * w, yy, 1.3, 1.3); }
-    x.globalCompositeOperation = 'destination-in'; const fx = x.createLinearGradient(0, 0, w, 0); fx.addColorStop(0, 'rgba(0,0,0,0)'); fx.addColorStop(.2, '#000'); fx.addColorStop(.8, '#000'); fx.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = fx; x.fillRect(0, 0, w, h);
+  const tex = canvasTex(1024, 256, (x, w, h) => {
+    // a soft, uneven haze (lots of faint overlapping blobs), then a fine dust of tiny stars
+    for (let i = 0; i < 260; i++) { const cx = Math.random() * w, cy = h / 2 + (Math.random() - .5) * h * .35 * (1 - Math.abs(cx / w - .5)), r = 18 + Math.random() * 46;
+      const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, `rgba(${170 + Math.random() * 40 | 0},${180 + Math.random() * 30 | 0},255,.05)`); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(cx - r, cy - r, r * 2, r * 2); }
+    for (let i = 0; i < 1400; i++) { const yy = h / 2 + (Math.random() + Math.random() + Math.random() - 1.5) * h * .3; x.fillStyle = `rgba(255,255,255,${.15 + Math.random() * .45})`; const s = Math.random() < .9 ? .7 : 1.3; x.fillRect(Math.random() * w, yy, s, s); }
+    x.globalCompositeOperation = 'destination-in'; const fx = x.createLinearGradient(0, 0, w, 0); fx.addColorStop(0, 'rgba(0,0,0,0)'); fx.addColorStop(.25, '#000'); fx.addColorStop(.75, '#000'); fx.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = fx; x.fillRect(0, 0, w, h);
+    const fy = x.createLinearGradient(0, 0, 0, h); fy.addColorStop(0, 'rgba(0,0,0,0)'); fy.addColorStop(.5, '#000'); fy.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = fy; x.fillRect(0, 0, w, h);
   });
-  milky = new THREE.Mesh(new THREE.PlaneGeometry(520, 130), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide }));
+  milky = new THREE.Mesh(new THREE.PlaneGeometry(560, 120), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, fog: false, side: THREE.DoubleSide }));
   milky.renderOrder = 4; sky.add(milky); return milky;
 }
 
@@ -52,13 +54,13 @@ async function stargaze(d, out) {
   // lean back and look up
   let look = 0; player.pose = () => { player.body.rotation.x = -.22 * look; };
   const up = BRIDGE_TOP.clone().addScaledVector(out, 40).add(new V(0, 23, 0));   // mostly sky, a few treetops at the bottom
-  await d.shot(BRIDGE_TOP.clone().addScaledVector(out, -2.6).addScaledVector(axis, .9).add(new V(0, 1.5, 0)), up, 2.4);
+  await d.shot(BRIDGE_TOP.clone().addScaledVector(out, -1.2).addScaledVector(axis, 2.6).add(new V(0, 1.15, 0)), up, 1.6);
   // the stars come out properly, with a soft band of Milky Way across the middle of the view
   { const f = up.clone().sub(camera.position).normalize(); mw.position.copy(f).multiplyScalar(300); mw.lookAt(0, 0, 0); mw.rotateZ(.45); mw.visible = true; }
   const tw = [];
-  for (let i = 0; i < 40; i++) { const dir = up.clone().sub(camera.position).normalize().add(new V((Math.random() - .5) * 1.1, (Math.random() - .5) * .7, (Math.random() - .5) * 1.1)).normalize(); const s = glowSprite(0xdfe8ff, 2 + Math.random() * 3.5, 0); s.position.copy(dir).multiplyScalar(330); s.userData.ph = Math.random() * 6; sky.add(s); extra.push(s); tw.push(s); }
-  d.every((dt, t) => { look = Math.min(1, t / 1.2); STARS.material.size = 1.6 + Math.min(1, t / 2) * 1.2; STARS.material.opacity = .85 + Math.min(1, t / 2) * .15;
-    tw.forEach(s => { s.material.opacity = Math.min(1, t / 2.5) * (.55 + .45 * Math.sin(t * 3 + s.userData.ph)); }); mw.material.opacity = Math.min(1, t / 3) * .85; return false; }, 120).catch(() => {});
+  for (let i = 0; i < 24; i++) { const dir = up.clone().sub(camera.position).normalize().add(new V((Math.random() - .5) * 1.1, (Math.random() - .5) * .7, (Math.random() - .5) * 1.1)).normalize(); const s = glowSprite(0xdfe8ff, 1.2 + Math.random() * 1.6, 0); s.position.copy(dir).multiplyScalar(330); s.userData.ph = Math.random() * 6; sky.add(s); extra.push(s); tw.push(s); }
+  d.every((dt, t) => { look = Math.min(1, t / 1.2); STARS.material.size = 1.6 + Math.min(1, t / 2) * .35; STARS.material.opacity = .85 + Math.min(1, t / 2) * .15;
+    tw.forEach(s => { s.material.opacity = Math.min(1, t / 2.5) * (.35 + .35 * Math.sin(t * 3 + s.userData.ph)); }); mw.material.opacity = Math.min(1, t / 3) * .45; return false; }, 120).catch(() => {});
   SFX.windChime();
   await d.say('', 'You tip your head back. Away from the streetlamps there are thousands of them, more stars than you knew the sky could hold.');
   // a shooting star streaks across
@@ -82,7 +84,7 @@ async function stargaze(d, out) {
   const star = wishStar(wishes.length - 1), to = star.position.clone(), from = camera.position.clone().sub(sky.position).add(F.clone().multiplyScalar(6)).add(new V(0, -1.2, 0));
   const orb = glowSprite(0xffe2a0, 1.2); sky.add(orb); extra.push(orb); star.visible = false;
   SFX.chimeUp();
-  await d.every((dt, t) => { const k = Math.min(1, t / 2.6), e = 1 - Math.pow(1 - k, 3); orb.position.copy(from).lerp(to, e); orb.scale.setScalar(1.2 + e * 8); orb.material.opacity = .9 - e * .2; return t > 2.6; }, 2.8);
+  await d.every((dt, t) => { const k = Math.min(1, t / 2.6), e = 1 - Math.pow(1 - k, 3); orb.position.copy(from).lerp(to, e); orb.scale.setScalar(1.2 + e * 2); orb.material.opacity = .9 - e * .2; return t > 2.6; }, 2.8);
   orb.visible = false; star.visible = true; SFX.sparkle();
   tick('wish');
   await d.say('Christmas Eve', `You wish for ${wish.replace(/[.!]+$/, '').replace(/^./, m => m.toLowerCase())}. Somewhere above the pond, a brand new star blinks on, and it will still be there next time you look.`);
@@ -95,10 +97,9 @@ addInteraction({ id: 'bridge', title: 'The Little Bridge', pos: BRIDGE_TOP.clone
     await d.face(BRIDGE_TOP.clone().add(out));
     brighten(d, out);
     const side = new V(out.z, 0, -out.x);
-    await d.shot(BRIDGE_TOP.clone().addScaledVector(out, -2.4).addScaledVector(side, 2.6).add(new V(0, 2.4, 0)), BRIDGE_TOP.clone().addScaledVector(out, 9).add(new V(0, 1.4, 0)), 2.0);
+    await d.shot(BRIDGE_TOP.clone().addScaledVector(out, -2.4).addScaledVector(side, 2.6).add(new V(0, 2.4, 0)), BRIDGE_TOP.clone().addScaledVector(out, 9).add(new V(0, 1.4, 0)), 1.0);
     SFX.windChime();
     const sk = NPCS.find(n => n.kind === 'skate'); if (sk) d.bubble(sk.g, 'Evening! Ice is perfect!', 2.6, 2.2);
-    await d.say('The Little Bridge', 'The frozen pond glitters under the moon. Locals swear this is the most romantic spot in town. The ducks, wisely, have gone somewhere warmer.');
-    const c = await d.choose(['Look up at the stars', 'Just enjoy the view'], { prompt: 'The sky is very clear tonight.' });
-    if (c === 0) await stargaze(d, out);
+    await d.wait(.4);                                    // a beat on the view, then straight up to the stars
+    await stargaze(d, out);
   } });

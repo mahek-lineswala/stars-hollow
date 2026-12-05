@@ -35,6 +35,35 @@ const STEPS = [
   { ch: 'The big finish', key: 'finale', text: 'Light the town tree', at: 'tree', ids: [], final: true },
 ];
 const TOTAL = STEPS.length;
+// OPTIONAL EXTRAS: everything else there is to find. They don't count toward the 17 or the finale,
+// they're just listed under the route so you know there's more to do. Ticked the same way (by id).
+const EXTRAS = [
+  { ch: 'Around town', key: 'x-snowman', text: 'Say hi to the very official snowman', ids: ['snowman'] },
+  { ch: 'Around town', key: 'x-lukessign', text: 'Look up at Luke’s sign', ids: ['lukes-sign'] },
+  { ch: 'Around town', key: 'x-stockings', text: 'Find the stockings at Luke’s', ids: ['stockings'] },
+  { ch: 'Around town', key: 'x-register', text: 'Read the sign by Luke’s register', ids: ['register'] },
+  { ch: 'Around town', key: 'x-kims', text: 'Look around Kim’s Antiques', ids: ['kims'] },
+  { ch: 'Around town', key: 'x-dooses', text: 'Step up to Doose’s Market', ids: ['dooses'] },
+  { ch: 'Around town', key: 'x-als', text: 'Read the menu at Al’s Pancake World', ids: ['als'] },
+  { ch: 'Around town', key: 'x-soda', text: 'Order a peppermint float', ids: ['soda'] },
+  { ch: 'Around town', key: 'x-theater', text: 'Check the movie theater marquee', ids: ['theater'] },
+  { ch: 'Around town', key: 'x-tree', text: 'Admire the town tree (fireworks!)', ids: ['tree'] },
+  { ch: 'At the Gilmores’', key: 'x-mail', text: 'Check the mailbox', ids: ['mailbox'] },
+  { ch: 'At the Gilmores’', key: 'x-porch', text: 'Smell the snow on the porch', ids: ['lorelai'] },
+  { ch: 'At the Gilmores’', key: 'x-jeep', text: 'Start up the Jeep', ids: ['jeep'] },
+  { ch: 'At the Gilmores’', key: 'x-gcoffee', text: 'Brew a pot of coffee', ids: ['gcoffee'] },
+  { ch: 'At the Gilmores’', key: 'x-fridge', text: 'Open the fridge', ids: ['fridge'] },
+  { ch: 'At the Gilmores’', key: 'x-htree', text: 'Plug in the tree lights', ids: ['htree'] },
+  { ch: 'At the Gilmores’', key: 'x-stairs', text: 'Look up the staircase', ids: ['stairs'] },
+  { ch: 'At the Gilmores’', key: 'x-rory', text: 'Browse Rory’s bookshelf', ids: ['rory'] },
+  { ch: 'At the Gilmores’', key: 'x-desk', text: 'Sit at Rory’s desk', ids: ['rorydesk'] },
+  { ch: 'At the inn', key: 'x-innsign', text: 'Read the inn’s sign', ids: ['innsign'] },
+  { ch: 'At the inn', key: 'x-innbell', text: 'Ring the bell and sign the guest book', ids: ['innbell'] },
+  { ch: 'At the inn', key: 'x-inntree', text: 'Hang an ornament on the tree', ids: ['inntree'] },
+  { ch: 'At the inn', key: 'x-innstove', text: 'Lift the lids on the stove', ids: ['innstove'] },
+  { ch: 'At the inn', key: 'x-cookies', text: 'Sneak a cookie off the rack', ids: ['inncookies'] },
+  { ch: 'At the inn', key: 'x-innporch', text: 'Look back at the road from the porch', ids: ['innporch'] },
+];
 const KEY = 'sh-walkthrough';
 let done = (() => { try { return new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch { return new Set(); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...done])); } catch { } };
@@ -66,13 +95,21 @@ function render() {
   const n = STEPS.filter(s => done.has(s.key)).length, cur = current();
   $('xlCount').textContent = `${n} / ${TOTAL}`; $('xlBar').style.width = (n / TOTAL * 100) + '%';
   $('listBadge').textContent = n < TOTAL ? TOTAL - n : '★'; $('listBadge').classList.toggle('all', n === TOTAL);
-  $('xlFoot').textContent = n === TOTAL ? 'Merry Christmas. You saw all of it.' : cur?.final ? 'Everything’s done. Off to the tree.' : 'Follow the gold star. The sleigh goes everywhere.';
+  const left = EXTRAS.filter(e => !done.has(e.key)).length;
+  $('xlFoot').textContent = n === TOTAL ? (left ? `Merry Christmas! ${left} extra${left > 1 ? 's' : ''} still to find.` : 'Merry Christmas. You saw all of it.') : cur?.final ? 'Everything’s done. Off to the tree.' : 'Follow the gold star. The sleigh goes everywhere.';
   let html = '', ch = '';
   STEPS.forEach((s, i) => {
     if (s.ch !== ch) { ch = s.ch; html += `<div class="xl-st">${ch}</div>`; }
     const st = done.has(s.key) ? ' on' : s === cur ? ' cur' : '';
     html += `<div class="xl-it${st}"><span class="xl-box"><i>${i + 1}</i><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg></span><span class="xl-t">${s.text}</span>${s === cur ? '<span class="xl-w">next</span>' : ''}</div>`;
   });
+  const nx = EXTRAS.filter(e => done.has(e.key)).length;
+  html += `<div class="xl-xh"><span>Optional extras</span><b>${nx} / ${EXTRAS.length}</b></div><div class="xl-xn">More to find around town, if you're not ready for Christmas Eve to end.</div>`;
+  ch = '';
+  for (const e of EXTRAS) {
+    if (e.ch !== ch) { ch = e.ch; html += `<div class="xl-st xl-sx">${ch}</div>`; }
+    html += `<div class="xl-it xl-x${done.has(e.key) ? ' on' : ''}"><span class="xl-box"><i>✦</i><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9"/></svg></span><span class="xl-t">${e.text}</span></div>`;
+  }
   $('xlBody').innerHTML = html;
   pill.classList.toggle('gone', !cur);
   if (cur) { $('npK').textContent = `${STEPS.indexOf(cur) + 1}/${TOTAL}`; $('npT').textContent = cur.text; }
@@ -99,6 +136,9 @@ export function tick(key) {
 /** Called when any interaction starts. */
 export function noteInteraction(it) {
   const id = it.npc ? 'npc:' + it.title : it.id;
+  for (const e of EXTRAS) if (!done.has(e.key) && e.ids.includes(id)) {
+    done.add(e.key); save(); render(); const left = EXTRAS.filter(x => !done.has(x.key)).length;
+    toast(`✦ Extra found: ${e.text}${left ? `  ·  ${left} left` : '  ·  all extras found!'}`, 2800); }
   for (const s of STEPS) if (!s.final && s.ids.some(k => k === id || (k.endsWith('*') && id.startsWith(k.slice(0, -1))))) tick(s.key);
 }
 

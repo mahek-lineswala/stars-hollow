@@ -19,6 +19,8 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 
 export const SFX = {
   blip() { const t = now(); tone(rnd(1400, 1700), t, { type: 'triangle', d: .04, v: .025, rev: false }); },
+  /** A firework bursting far off: a soft low thump with a short hiss. */
+  boom(v = 1) { const t = now(); noise(t, { f: 140, q: .8, d: .7, v: .22 * v }); tone(70, t, { glide: .5, d: .5, v: .1 * v }); noise(t + .03, { f: 2600, q: 1.5, d: .25, v: .03 * v }); },
   pop() { const t = now(); tone(500, t, { glide: 2.2, d: .09, v: .08, rev: false }); },
   whoosh(v = .5) { const t = now(); const c = A(); if (!c) return; const s = c.createBufferSource(); s.buffer = AudioSys.noise; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(1800, t + .35); f.frequency.exponentialRampToValueAtTime(400, t + .7);
     const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06 * v, t + .3); g.gain.exponentialRampToValueAtTime(.0001, t + .75); s.connect(f); f.connect(g); g.connect(AudioSys.sfx); s.start(t, Math.random(), .8); },

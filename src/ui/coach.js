@@ -23,7 +23,7 @@ export function showCoach(force = false) {
     const left = Math.min(...rects.map(r => r.left)) - 26;
     TIPS.forEach((t, i) => {
       const r = $(t.el)?.getBoundingClientRect(); if (!r) return;
-      const cx = r.left + r.width / 2, top = r.bottom + 8, y = r.bottom + 34 + i * 48, delay = .15 + i * .16 + 's';
+      const cx = r.left + r.width / 2, top = r.bottom + 8, y = r.bottom + 34 + i * 48, delay = .05 + i * .06 + 's';
       add('co-ring', { left: r.left - 5 + 'px', top: r.top - 5 + 'px', width: r.width + 10 + 'px', height: r.height + 10 + 'px', animationDelay: delay });
       add('co-v', { left: cx - 1 + 'px', top: top + 'px', height: y - top + 'px', animationDelay: delay });
       add('co-h', { left: left + 'px', top: y - 1 + 'px', width: cx - left + 'px', animationDelay: delay });
@@ -35,22 +35,22 @@ export function showCoach(force = false) {
   const z = $('zone')?.getBoundingClientRect();
   if (z) {
     const x = z.left + 26;
-    add('co-v', { left: x + 'px', top: z.bottom + 8 + 'px', height: '40px', animationDelay: '.8s' });
-    add('co-tip', { left: x - 14 + 'px', top: z.bottom + 52 + 'px', animationDelay: '.8s' }, '<b>📍</b>Where you are');
+    add('co-v', { left: x + 'px', top: z.bottom + 8 + 'px', height: '40px', animationDelay: '.3s' });
+    add('co-tip', { left: x - 14 + 'px', top: z.bottom + 52 + 'px', animationDelay: '.3s' }, '<b>📍</b>Where you are');
   }
   // the next-stop pill (top middle)
   const np = $('nextPill')?.getBoundingClientRect();
   if (np && np.width) {
     const x = np.left + np.width / 2;
-    add('co-ring', { left: np.left - 5 + 'px', top: np.top - 5 + 'px', width: np.width + 10 + 'px', height: np.height + 10 + 'px', borderRadius: '999px', animationDelay: '.9s' });
+    add('co-ring', { left: np.left - 5 + 'px', top: np.top - 5 + 'px', width: np.width + 10 + 'px', height: np.height + 10 + 'px', borderRadius: '999px', animationDelay: '.35s' });
     const below = Math.max(...TIPS.map((t, i) => ($(t.el)?.getBoundingClientRect().bottom || 0) + 34 + i * 48)) + 40;   // under the icon labels so nothing overlaps
-    add('co-v', { left: x + 'px', top: np.bottom + 8 + 'px', height: below - np.bottom - 8 + 'px', animationDelay: '.9s' });
-    const tip = add('co-tip', { left: x + 'px', top: below + 'px', animationDelay: '.9s' }, '<b>★</b>Your next stop · follow the gold star');
+    add('co-v', { left: x + 'px', top: np.bottom + 8 + 'px', height: below - np.bottom - 8 + 'px', animationDelay: '.35s' });
+    const tip = add('co-tip', { left: x + 'px', top: below + 'px', animationDelay: '.35s' }, '<b>★</b>Your next stop · follow the gold star');
     tip.style.left = x - tip.offsetWidth / 2 + 'px';
   }
   // how to move + the button to close
-  add('co-keys', { animationDelay: '1s' }, '<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>drag to look</span><span><kbd>E</kbd> when something glows</span>');
-  const ok = document.createElement('button'); ok.className = 'pill co-ok'; ok.textContent = 'Got it'; ok.style.animationDelay = '1.15s'; box.appendChild(ok);
+  add('co-keys', { animationDelay: '.4s' }, '<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>drag to look</span><span><kbd>E</kbd> when something glows</span>');
+  const ok = document.createElement('button'); ok.className = 'pill co-ok'; ok.textContent = 'Got it'; ok.style.animationDelay = '.5s'; box.appendChild(ok);
 
   const close = () => {
     try { localStorage.setItem(KEY, '1'); } catch { }
