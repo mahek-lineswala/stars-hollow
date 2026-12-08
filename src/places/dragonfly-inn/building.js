@@ -33,7 +33,7 @@ export const INN = (() => {
   const HX = 0, HZ = -112, ROT = 0;                                   // front faces +z, back toward the woods
   const W = 20, D = 13, T = .25, FL = .5, CH = 3.6, CY = FL + CH, UP = CY + 3.3, RH = 3.6;
   const g = new THREE.Group(); g.position.set(HX, 0, HZ); g.rotation.y = ROT; scene.add(g); g.updateMatrixWorld(true);
-  const up = new THREE.Group(); up.userData.dynamic = true; g.add(up);   // upper floor, porch roof + roof (hidden inside)
+  const up = new THREE.Group(); up.userData.dynamic = true; up.userData.mergeInside = true; g.add(up);   // upper floor, porch roof + roof (merged at load)
   const dyn = o => { o.userData.dynamic = true; return o; };
   const occ = [];
   const L = (x, y, z) => g.localToWorld(new V(x, y, z));

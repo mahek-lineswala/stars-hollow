@@ -19,7 +19,19 @@ try {
   const { scene, camera, renderer } = await import('./core/engine.js');
   const { occluders } = await import('./core/state.js');
   const { mergeStatic } = await import('./core/optimize.js');
-  await step(82, 'Tidying up…', () => { const r = mergeStatic(scene, new Set(occluders)); console.info(`[stars-hollow] merged ${r.before} meshes into ${r.after}`); });
+  await step(82, 'Tidying up…', async () => { const r = mergeStatic(scene, new Set(occluders)); console.info(`[stars-hollow] merged ${r.before} meshes into ${r.after}`);
+    const { mergeInside } = await import('./core/optimize.js'); const ins = []; scene.traverse(o => { if (o.userData.mergeInside) ins.push(o); });
+    for (const o of ins) { const q = mergeInside(o); console.info(`[stars-hollow] merged ${q.before} meshes inside a group into ${q.after}`); }
+    const { bakeGroup } = await import('./core/optimize.js'); let baked = 0;
+    const people = []; scene.traverse(o => { if (o.userData.person) people.push(o.userData.person); });
+    for (const p of people) for (const grp of [p.body, ...p.legs, ...p.arms]) baked += bakeGroup(grp);
+    // rigid props (sleigh, Jeep, snowmen): bake every group inside them the same way
+    const rigid = []; scene.traverse(o => { if (o.userData.bakeAll) rigid.push(o); });
+    for (const r of rigid) { const gs = []; r.traverse(o => { if (o.isGroup || o === r) gs.push(o); }); for (const gp of gs) baked += bakeGroup(gp); }
+    // multi-material boxes: one draw call per distinct material instead of one per face
+    const { compactGroups } = await import('./core/optimize.js'); const mm = []; scene.traverse(o => { if (o.isMesh && Array.isArray(o.material)) mm.push(o); });
+    for (const m of mm) baked += compactGroups(m);
+    console.info(`[stars-hollow] townsfolk: ${baked} fewer draw calls`); });
   await step(90, 'Warming up the graphics…', () => (renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera)));
   await step(100, 'Ready', () => loop.boot());
 } catch (e) {

@@ -39,6 +39,7 @@ export function person(o) {
     mesh(new THREE.CapsuleGeometry(.085, .38, 4, 8), M(o.sleeve ?? o.coat), 0, -.25, 0, arm); mesh(SPHERE, M(o.mitts ?? o.skin), 0, -.52, 0, arm, false).scale.setScalar(.09);
     arms.push(arm);
   }
+  g.userData.person = { body, legs, arms };              // baked into a few vertex-coloured meshes at load (core/optimize.js)
   return { g, body, legs, arms, phase: rand() * 10 };
 }
 export function walkAnim(n, speed, dt, amp = .55) {

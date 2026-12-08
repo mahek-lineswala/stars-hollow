@@ -10,7 +10,8 @@ export function snowman(x, z, ry = 0) {
   // Built from nested groups so interactions can animate it (hop, wave, hat pop, blink).
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
   const bodyG = new THREE.Group(); g.add(bodyG);
-  mesh(SPHERE, SNOW, 0, .55, 0, bodyG).scale.setScalar(.62);
+  const butt = new THREE.Group(); bodyG.add(butt);                 // the bottom snowball (its own pivot, so it can move)
+  mesh(SPHERE, SNOW, 0, .55, 0, butt).scale.setScalar(.62);
   const mid = new THREE.Group(); mid.position.y = 1.35; bodyG.add(mid);
   mesh(SPHERE, SNOW, 0, 0, 0, mid).scale.setScalar(.45);
   for (let i = 0; i < 3; i++) mesh(SPHERE, DARK, 0, -.15 + i * .17, .43, mid, false).scale.setScalar(.045);
@@ -31,11 +32,12 @@ export function snowman(x, z, ry = 0) {
   mesh(new THREE.CylinderGeometry(.19, .19, .36, 16), DARK, 0, .19, 0, hat, false);
   mesh(new THREE.CylinderGeometry(.195, .195, .07, 16), BOWRED, 0, .06, 0, hat, false);
   colliders.push({ type: 'circle', x, z, r: .6 });
-  g.userData = { bodyG, mid, head, hat, nose, arms, eyes, dynamic: true };
+  eyes.forEach(e => { e.userData.keep = true; });          // they blink, so they stay separate when the rest is baked
+  g.userData = { bodyG, butt, mid, head, hat, nose, arms, eyes, dynamic: true, bakeAll: true };
   return g;
 }
 export const SNOWMAN = snowman(Math.sin(deg(100)) * 8.6, Math.cos(deg(100)) * 8.6, deg(100));
-snowman(Math.sin(deg(262)) * 8.8, Math.cos(deg(262)) * 8.8, deg(262));
+export const SNOWMAN2 = snowman(Math.sin(deg(262)) * 8.8, Math.cos(deg(262)) * 8.8, deg(262));   // the one who twerks
 // (the snowman by the welcome sign now lives in places/welcome-sign/building.js)
 export function bench(ang, r) {
   const a = deg(ang), x = Math.sin(a) * r, z = Math.cos(a) * r;

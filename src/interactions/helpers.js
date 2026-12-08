@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { scene } from '../core/engine.js';
 import { V } from '../core/utils.js';
-import { interactables } from '../core/state.js';
+import { interactables, lightSpots, G } from '../core/state.js';
 import { player } from '../characters/player.js';
 
 /** Register something the player can interact with (press E nearby). */
@@ -21,9 +21,10 @@ export async function visit(d, B, { side = 2.6, dist = 8.5, height = 2.7, lookY 
 /** Warm light spilling from a door (as if it opened). Removed when the scene ends. */
 export function doorGlow(d, B, intensity = 10) {
   const g = B.group, porch = B.porch ? 2.5 : 0;
-  const l = new THREE.PointLight(0xffc27a, 0, 9, 1.6); l.position.copy(g.localToWorld(new V(0, 1.4, B.d / 2 + .6 + porch * .2))); scene.add(l);
-  d.tween(.6, k => { l.intensity = intensity * k; }).catch(() => {});
-  const prev = d.onEnd; d.onEnd = () => { scene.remove(l); prev && prev(); };
+  // an entry in the shared light pool rather than a new THREE light (a new light recompiles every shader)
+  const l = { pos: g.localToWorld(new V(0, 1.4, B.d / 2 + .6 + porch * .2)), color: 0xffc27a, int: intensity * 1.2 };
+  lightSpots.push(l); G.poolT = 0;
+  const prev = d.onEnd; d.onEnd = () => { const i = lightSpots.indexOf(l); if (i >= 0) lightSpots.splice(i, 1); G.poolT = 0; prev && prev(); };
   return l;
 }
 

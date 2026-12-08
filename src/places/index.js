@@ -16,6 +16,8 @@ import './main-street/houses.js';
 import './gazebo/building.js';
 import './town-tree/building.js';
 import '../world/lamps.js';
+import './huss-court/building.js';                  // before the trees: it clears a field
+import './snow-angels/building.js';
 import '../world/trees.js';
 import './green/props.js';
 import './welcome-sign/building.js';

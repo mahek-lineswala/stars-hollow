@@ -21,6 +21,32 @@ export const SFX = {
   blip() { const t = now(); tone(rnd(1400, 1700), t, { type: 'triangle', d: .04, v: .025, rev: false }); },
   /** A firework bursting far off: a soft low thump with a short hiss. */
   boom(v = 1) { const t = now(); noise(t, { f: 140, q: .8, d: .7, v: .22 * v }); tone(70, t, { glide: .5, d: .5, v: .1 * v }); noise(t + .03, { f: 2600, q: 1.5, d: .25, v: .03 * v }); },
+  /** A breathy "huss": a short shaped hiss (the huss huss huss trend). */
+  huss(v = 1) { const t = now(); noise(t, { f: 900, q: .8, a: .02, d: .12, v: .09 * v }); noise(t + .05, { f: 4200, q: 1.2, a: .02, d: .16, v: .07 * v, type: 'highpass' }); },
+  /** Basketball hitting packed snow. */
+  dribble(v = 1) { const t = now(); tone(95, t, { glide: .55, d: .12, v: .14 * v, rev: false }); noise(t, { f: 260, q: 1, d: .07, v: .08 * v }); },
+  swish() { const t = now(); noise(t, { f: 3200, q: .6, a: .03, d: .35, v: .06 }); tone(1600, t + .02, { d: .2, v: .02 }); },
+  /** A short phonk-ish loop for the huss dance: kick, snare, hats, cowbell riff and sub bass.
+   *  bpm 100, `bars` of 4/4. Returns its length in seconds. Synthesised, no samples. */
+  hussBeat(bars = 4, bpm = 100) {
+    const t0 = now() + .05, b = 60 / bpm, c = A(); if (!c) return bars * 4 * b;
+    const bell = [0, 3, 7, 3, 10, 7, 3, 0], bass = [36, 36, 39, 34];
+    for (let bar = 0; bar < bars; bar++) for (let s = 0; s < 8; s++) {
+      const t = t0 + (bar * 8 + s) * b / 2;
+      if (s === 0 || s === 3 || s === 5) { tone(150, t, { glide: .3, d: .28, v: .32, rev: false }); }                 // kick
+      if (s === 2 || s === 6) noise(t, { f: 1900, q: .7, d: .16, v: .16 });                                         // snare
+      noise(t, { f: 9000, type: 'highpass', d: .03, v: s % 2 ? .025 : .04 });                                          // hats
+      const n = 72 + bell[s]; tone(mtof(n), t, { type: 'square', d: .11, v: .022, rev: false }); tone(mtof(n) * 1.48, t, { type: 'square', d: .08, v: .012, rev: false });   // cowbell
+      if (s % 2 === 0) tone(mtof(bass[bar % 4]), t, { type: 'sawtooth', d: b * .9, v: .05, rev: false });            // bass
+    }
+    return bars * 4 * b;
+  },
+  /** One music-box note (a bright sine with a soft metallic overtone). detune in cents. */
+  mbNote(m, detune = 0, v = 1) { const t = now(); tone(mtof(m), t, { d: 1.1, v: .07 * v, detune }); tone(mtof(m) * 4.01, t, { d: .35, v: .012 * v, detune }); },
+  thud(v = 1) { const t = now(); tone(80, t, { glide: .5, d: .18, v: .25 * v, rev: false }); noise(t, { f: 300, q: .8, d: .12, v: .12 * v }); },
+  plop(v = 1) { const t = now(); tone(260, t, { glide: .45, d: .14, v: .12 * v, rev: false }); },
+  slurp() { const t = now(); for (let i = 0; i < 5; i++) noise(t + i * .09, { f: 700 + i * 160, q: 3, d: .08, v: .06 }); },
+  crack() { const t = now(); noise(t, { f: 4200, q: .7, d: .12, v: .2 }); noise(t + .05, { f: 2400, q: 1, d: .25, v: .12 }); tone(3100, t + .02, { d: .3, v: .05 }); },
   pop() { const t = now(); tone(500, t, { glide: 2.2, d: .09, v: .08, rev: false }); },
   whoosh(v = .5) { const t = now(); const c = A(); if (!c) return; const s = c.createBufferSource(); s.buffer = AudioSys.noise; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .7; f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(1800, t + .35); f.frequency.exponentialRampToValueAtTime(400, t + .7);
     const g = c.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06 * v, t + .3); g.gain.exponentialRampToValueAtTime(.0001, t + .75); s.connect(f); f.connect(g); g.connect(AudioSys.sfx); s.start(t, Math.random(), .8); },
@@ -34,6 +60,30 @@ export const SFX = {
   piano(notes, bpm = 140) { const t = now(), spb = 60 / bpm; let tt = 0; for (const [m, b] of notes) { if (m) { tone(mtof(m), t + tt, { type: 'triangle', d: b * spb * 1.6, v: .13 }); tone(mtof(m) * 2, t + tt, { d: b * spb, v: .03 }); } tt += b * spb; } return tt; },
   creak() { const t = now(); const c = A(); if (!c) return; const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(rnd(90, 120), t); o.frequency.linearRampToValueAtTime(rnd(150, 190), t + .4);
     f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 9; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.05, t + .1); g.gain.exponentialRampToValueAtTime(.0001, t + .45); o.connect(f); f.connect(g); g.connect(AudioSys.sfx); o.start(t); o.stop(t + .5); },
+  /** An original ragtime loop on a plinky upright piano, with projector clatter under it.
+   *  Returns { dur, stop } so a scene can cut it off. */
+  rag(loops = 2, bpm = 196) {
+    const c = A(), e = 60 / bpm / 2; if (!c) return { dur: loops * 64 * e, stop() {} };
+    const out = c.createGain(); out.gain.value = 1; out.connect(AudioSys.sfx);
+    const t0 = now() + .05, sw = e * .12;                                                     // a little swing
+    const CH = { C: [60, 64, 67], F: [60, 65, 69], G: [59, 62, 65, 67] }, BS = { C: [36, 43], F: [41, 36], G: [43, 38] };
+    const prog = ['C', 'C', 'G', 'C', 'F', 'C', 'G', 'C'], _ = 0;
+    const mel = [[76, _, 79, 76, 72, _, 74, 76], [79, 79, _, 76, 74, 72, _, _], [74, _, 77, 74, 71, _, 72, 74], [76, _, 72, _, 67, 69, 71, 72],
+      [77, _, 81, 77, 72, _, 74, 77], [76, 79, _, 84, _, 79, 76, 72], [74, 77, 79, 77, 74, 71, 67, 71], [72, _, 67, _, 72, _, _, _]];
+    const key = (m, t, v, d = .32) => { tone(mtof(m), t, { type: 'triangle', a: .003, d, v, rev: false, dest: out }); tone(mtof(m) * 2.003, t, { a: .002, d: d * .5, v: v * .3, rev: false, dest: out }); };
+    for (let L = 0; L < loops; L++) for (let bar = 0; bar < 8; bar++) for (let s = 0; s < 8; s++) {
+      const t = t0 + ((L * 8 + bar) * 8 + s) * e + (s % 2 ? sw : 0), ch = prog[bar];
+      if (s === 0 || s === 4) key(BS[ch][s ? 1 : 0], t, .07, .4);
+      if (s === 2 || s === 6) CH[ch].forEach(m => key(m, t, .025, .18));
+      if (mel[bar][s]) key(mel[bar][s], t, .05);
+      noise(t, { f: 2200, q: 4, d: .02, v: .03, dest: out });                                   // projector clatter
+    }
+    return { dur: loops * 64 * e, stop() { const t = now(); out.gain.setValueAtTime(out.gain.value, t); out.gain.linearRampToValueAtTime(0, t + .25); setTimeout(() => out.disconnect(), 400); } };
+  },
+  /** Sad trombone: wah, wah, wah, waaah. */
+  wahwah() { const t = now(); [[62, .45], [61, .45], [60, .45], [59, 1.3]].reduce((at, [m, d]) => { tone(mtof(m), t + at, { type: 'sawtooth', a: .04, d, v: .045, glide: d > 1 ? .94 : .98 }); return at + d + .05; }, 0); },
+  /** A price-tag gun: a plasticky clack. */
+  tagGun() { const t = now(); noise(t, { f: 1800, q: 3, d: .05, v: .18 }); tone(420, t, { type: 'square', d: .05, v: .04, rev: false }); },
   projector(dur = 3) { const t = now(); for (let i = 0; i < dur * 24; i++) noise(t + i / 24, { f: 2200, q: 4, d: .02, v: .04 }); },
   popcorn(n = 14) { const t = now(); for (let i = 0; i < n; i++) noise(t + rnd(0, 2.2), { f: rnd(1500, 3500), q: 3, d: .03, v: .2 }); },
   bellToll(n = 3) { const t = now(); for (let i = 0; i < n; i++) { const tt = t + i * 1.6; [1, 2.0, 2.4, 3.0, 4.2].forEach((h, j) => tone(196 * h, tt, { d: 3.2 - j * .4, v: .14 / (j + 1) })); } },

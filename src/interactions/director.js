@@ -12,6 +12,7 @@ import { G } from '../core/state.js';
 
 const ABORT = Symbol('abort');
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const TALK = 1.6;                    // how much longer speech lingers (bubbles, captions and the beat after them)
 const tmp = new V();
 
 // Characters whose lines still show as captions (everything else is treated as narration and skipped).
@@ -45,6 +46,7 @@ export const D = {
   check() { if (this.aborted) throw ABORT; },
 
   wait(s) {
+    if (performance.now() - (this.lastBubble || -1e9) < 900) s *= TALK;      // a beat after a speech bubble: give people time to read
     return new Promise((res, rej) => { const t0 = performance.now(); const tick = () => { if (this.aborted) return rej(ABORT); if (performance.now() - t0 >= s * 1000) return res(); requestAnimationFrame(tick); }; tick(); });
   },
   /** Wait until E is pressed (or `max` seconds pass). */
@@ -147,7 +149,7 @@ export const D = {
     if (!this.narration && !VOICES.has(speaker)) { this.hideCaption(); return this.wait(Math.min(1.6, .6 + (hold ?? 0) * .3)); }
     const el = $('caption'); $('capWho').textContent = speaker || ''; $('capWho').style.display = speaker ? '' : 'none';
     const out = $('capText'); out.textContent = ''; el.classList.add('show');
-    hold = hold ?? 1.4 + text.length * .028;
+    hold = (hold ?? 1.4 + text.length * .028) * TALK;
     return new Promise((res, rej) => {
       let i = 0, done = false, acc = 0; const me = this;
       const t0 = performance.now(); let doneAt = 0;
@@ -157,7 +159,7 @@ export const D = {
       const tick = (now) => {
         if (me.aborted) { me._typing = null; me._adv = null; return rej(ABORT); }
         const el = (now - t0) / 1000;
-        if (i < text.length) { const ni = Math.min(text.length, Math.floor(el * 60)); if (ni > i) { if (Math.floor(ni / 6) > Math.floor(i / 6)) SFX.blip(); i = ni; out.textContent = text.slice(0, i); } if (i >= text.length) { me._typing = null; doneAt = now; } }
+        if (i < text.length) { const ni = Math.min(text.length, Math.floor(el * 42)); if (ni > i) { if (Math.floor(ni / 6) > Math.floor(i / 6)) SFX.blip(); i = ni; out.textContent = text.slice(0, i); } if (i >= text.length) { me._typing = null; doneAt = now; } }
         else { if (!doneAt) doneAt = now; if (adv || (now - doneAt) / 1000 > hold) { me._adv = null; return res(); } }
         requestAnimationFrame(tick);
       };
@@ -189,6 +191,7 @@ export const D = {
   hideCaption() { $('caption').classList.remove('show'); this._typing = null; },
   /** Speech bubble above a 3D object for `dur` seconds (doesn't block). */
   bubble(obj, text, dur = 3, yOff = 2.5) {
+    dur = Math.max(dur * TALK, 1.8 + text.split(/\s+/).length * .32); this.lastBubble = performance.now();
     const el = document.createElement('div'); el.className = 'bubble'; el.textContent = text; document.body.appendChild(el);
     const b = { el, obj, off: new V(0, yOff, 0) }; this.bubbles.push(b); SFX.pop();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); const i = this.bubbles.indexOf(b); if (i >= 0) this.bubbles.splice(i, 1); }, 300); }, dur * 1000);

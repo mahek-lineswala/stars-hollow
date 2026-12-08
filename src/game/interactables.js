@@ -17,3 +17,5 @@ import '../places/gazebo/interaction.js';
 import '../places/town-tree/interaction.js';
 import '../places/green/interaction.js';
 import '../places/pond/interaction.js';
+import '../places/huss-court/interaction.js';
+import '../places/snow-angels/interaction.js';

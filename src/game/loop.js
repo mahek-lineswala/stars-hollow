@@ -14,6 +14,9 @@ import { AudioSys, bgm } from '../audio/audio.js';
 const songPlaying = () => !bgm.paused && !AudioSys.useBox && AudioSys.musicOn;
 import { burst, footprint, puffs, updateSparkles, updateFloaters } from '../fx/effects.js';
 import { updateFireworks } from '../fx/fireworks.js';
+import { perfTick } from './perf.js';
+import { hussTick } from '../places/huss-court/building.js';
+import { updateMinimap } from '../ui/minimap.js';
 import { buildBulbs, treeBulbs, updateBulbs } from '../core/bulbs.js';
 import { TREE, starHalo, starMat, treeLight } from '../places/town-tree/building.js';
 import { camera, composer, scene } from '../core/engine.js';
@@ -178,7 +181,7 @@ export function update(dt) {
   G.poolT -= dt; if (G.poolT < 0) { G.poolT = .4; updatePool(G.state === 'title' || G.state === 'loading' ? new V(0, 0, 0) : camera.position.clone().lerp(player.pos, .6)); }
   for (const l of POOL) l.intensity += ((l.userData.target || 0) - l.intensity) * Math.min(1, dt * 3);
 
-  updateNPCs(dt, G.clock); updateFloaters(dt); if (D.justEnded > 0) D.justEnded -= dt; updateBulbs(G.clock); updateSnow(dt, G.clock); updateSparkles(dt); updateFireworks(dt);
+  updateNPCs(dt, G.clock); updateFloaters(dt); if (D.justEnded > 0) D.justEnded -= dt; updateBulbs(G.clock); updateSnow(dt, G.clock); updateSparkles(dt); updateFireworks(dt); hussTick(dt); updateMinimap();
   G.snowIntensity += (1 - G.snowIntensity) * dt * .1;
 }
 export function beginPlay() {
@@ -196,7 +199,7 @@ export function beginPlay() {
 export let last = performance.now();
 export function loop(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
-  update(dt); composer.render();
+  update(dt); perfTick(); composer.render();
   requestAnimationFrame(loop);
 }
 

@@ -99,3 +99,16 @@ The heading picks it up automatically. Only the "Stars Hollow" heading uses it.
 - **Sleigh stops** now include Main Street (where the sleigh waits when you arrive) and the Gilmore house.
 - **Gilmore house** now sits west of the square beside the pond and bridge. Its position is `GILMORE` in `src/core/state.js`; `gpos()` moves the yard, drive, Jeep and mailbox with it.
 - **Pond**: bigger ice (`POND.rx/rz` in `src/places/pond/building.js`) and four skaters, each on their own loop (`src/characters/npcs.js`).
+
+## Performance
+- `src/core/optimize.js` runs once at load: plain-coloured static meshes are merged into a few vertex-coloured
+  batches, the Gilmore/inn upper floors are merged in place, townsfolk/snowmen/sleigh/Jeep parts are baked
+  per limb (animation still works), and multi-material boxes draw once per material.
+- Mark a material `userData.live = true` if its colour changes at runtime (so it isn't baked).
+- `src/game/perf.js`: far-away small objects past the fog are skipped. Render quality (anti-aliasing,
+  pixel ratio, bloom, soft shadows) is left exactly as designed.
+
+## The open court (huss huss huss)
+`src/places/huss-court/`: a lonely baller dribbling at the edge of town; talk to him for the duo dance
+(synthesised beat in `SFX.hussBeat`, no recorded audio).
+

@@ -7,7 +7,7 @@ import { PI, V } from '../core/utils.js';
 /** Build a sleigh + horse. riders: false leaves the back seat empty (for the player). */
 export function makeSleigh({ riders = true } = {}) {
   const sleigh = { g: new THREE.Group(), legs: [] };
-  const g = sleigh.g; scene.add(g); g.userData.dynamic = true;
+  const g = sleigh.g; scene.add(g); g.userData.dynamic = true; g.userData.bakeAll = true;
   const red = std(0x9e1c24, { r: .45, m: .2 }), brown = std(0x5a3622, { r: .8 }), dark = std(0x2a1d18, { r: .9 });
   // sleigh body (behind, local -z)
   const sb = new THREE.Group(); sb.position.z = -2.2; g.add(sb);

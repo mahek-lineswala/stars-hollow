@@ -26,7 +26,7 @@ export const LORELAI = (() => {
   // chairs, the couch, shelves and the tree keep their real proportions and just get more space.
   const S = 1.35;
   const g = new THREE.Group(); g.position.set(HX, 0, HZ); g.rotation.y = ROT; g.scale.set(S, 1, S); scene.add(g);
-  const up = new THREE.Group(); up.userData.dynamic = true; g.add(up); // upper floor + roofs
+  const up = new THREE.Group(); up.userData.dynamic = true; up.userData.mergeInside = true; g.add(up); // upper floor + roofs
   { const add = g.add.bind(g);                                      // un-stretch furniture groups as they go in
     g.add = (...os) => { for (const o of os) if (o.isGroup && o !== up && !o.userData.face && !o.userData.keepS) o.scale.set(o.scale.x / S, o.scale.y, o.scale.z / S); return add(...os); }; }
   const dyn = o => { o.userData.dynamic = true; return o; };
@@ -170,7 +170,7 @@ export const LORELAI = (() => {
     mesh(new THREE.CylinderGeometry(.06, .05, .12, 12), std(0xf4efe6, { r: .4 }), x + .12, FL + .53, z + .2, g, false); box(.3, .02, .4, std(0xb54a3e), x + .05, FL + .48, z + .42, g, false).rotation.y = .3;
     col(x, z, .4, .7); }
   // TV cabinet + chunky TV + a stack of videotapes
-  const tvScreen = new THREE.MeshStandardMaterial({ color: 0x0c0f14, emissive: 0x000000, roughness: .2 });
+  const tvScreen = new THREE.MeshStandardMaterial({ color: 0x0c0f14, emissive: 0x000000, roughness: .2 }); tvScreen.userData.live = true;
   { box(.55, .7, 1.6, WD, 5.47, FL + .35, 2.75, g); box(.5, .6, .8, std(0x232427, { r: .5 }), 5.44, FL + 1.0, 2.75, g);
     const sc = dyn(new THREE.Mesh(PLANE, tvScreen)); sc.scale.set(.66, .46, 1); sc.rotation.y = -PI / 2; sc.position.set(5.185, FL + 1.02, 2.75); g.add(sc);
     for (let i = 0; i < 5; i++) box(.2, .04, .12, std(pick([0x1d1d22, 0x2a2a30])), 5.4, FL + .72 + i * .045, 2.1 + rand() * .02, g, false);
@@ -501,7 +501,7 @@ export const LORELAI = (() => {
 
   /* ---------------- the Jeep ---------------- */
   const jeep = (() => {
-    const jp = gpos(38.6, 63.2), J = dyn(new THREE.Group()); J.position.set(jp.x, 0, jp.z); J.rotation.y = -PI / 2 + PI; scene.add(J); J.updateMatrixWorld(true);
+    const jp = gpos(38.6, 63.2), J = dyn(new THREE.Group()); J.userData.bakeAll = true; J.position.set(jp.x, 0, jp.z); J.rotation.y = -PI / 2 + PI; scene.add(J); J.updateMatrixWorld(true);
     const TAN = std(0xbaa683, { r: .55, m: .15 }), BLK = std(0x1e1f22, { r: .8 }), CHR = std(0xc9ccd2, { r: .25, m: .9 }), DG = std(0x1a2230, { r: .15, m: .3 });
     box(1.86, .72, 2.5, TAN, 0, .95, -.45, J); box(1.64, .44, 1.35, TAN, 0, 1.08, 1.43, J); box(1.72, .12, .22, TAN, 0, 1.3, .76, J, false);
     const grille = canvasTex(256, 128, (x, w, h) => { x.fillStyle = '#b9a582'; x.fillRect(0, 0, w, h); x.fillStyle = '#1a1a1c'; for (let i = 0; i < 7; i++) { x.beginPath(); x.roundRect(52 + i * 22, 22, 11, 84, 5); x.fill(); } });

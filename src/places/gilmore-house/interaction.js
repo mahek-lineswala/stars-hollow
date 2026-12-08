@@ -189,7 +189,7 @@ addInteraction({ id: 'gcoffee', title: 'The Kitchen', pos: L(4.55, 0, -3.1), r: 
     const home = mug.position.clone(); scene.attach(mug); const from = mug.position.clone(), q0 = mug.quaternion.clone();
     const fwd = new V(Math.sin(player.g.rotation.y), 0, Math.cos(player.g.rotation.y)), right = new V(fwd.z, 0, -fwd.x);
     const mouth = player.g.localToWorld(new V(0, 1.6, .26));
-    let armK = 0; player.pose = () => player.arms.forEach((a, i) => { if (i === 0) return; a.rotation.x = -.35 - 1.4 * armK; a.rotation.z = -.25 * armK; });
+    let armK = 0; player.pose = () => player.arms.forEach((a, i) => { if (i === 0) return; a.rotation.x = -.35 - 1.4 * armK; a.rotation.z = .18 - .43 * armK; });
     await d.tween(.6, k => { const e = ease(k); armK = e; mug.position.lerpVectors(from, mouth, e); mug.quaternion.copy(q0); mug.rotateOnWorldAxis(right, -1.0 * e); });
     SFX.sip(); smoke(mouth.clone().add(new V(0, .2, 0)), 3, 0xffffff, { gap: .3, rise: .3, op: .25, life: 1.2 }); floatIcons(mouth.clone().add(new V(0, .35, 0)), '☕', '#fff', 1, { size: .3 });
     C.mfill.position.y -= .02; await d.wait(.7);
