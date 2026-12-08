@@ -169,6 +169,7 @@ export const D = {
   /** Ask a question with clickable choices (or keys 1-9). With `text: true` the player can also type
    *  an answer. Resolves with the chosen index, or { text } when they typed something. */
   choose(options, { prompt = '', who = '', text = false, placeholder = 'Or type anything…' } = {}) {
+    if (document.pointerLockElement) document.exitPointerLock?.();          // choices are clicked
     const box = $('choices'); box.innerHTML = '';
     $('capWho').textContent = who; $('capWho').style.display = who ? '' : 'none';
     $('capText').textContent = prompt; $('caption').classList.add('show'); this._typing = null;

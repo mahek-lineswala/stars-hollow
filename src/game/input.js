@@ -24,7 +24,24 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
 export const cam = { yaw: 0, pitch: .32, dist: 7.5, target: new V(), lastDrag: -10, side: 0, lift: 0, zoom: null, minDist: null };
 export const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0, mag: 0 }, look = { id: null, x: 0, y: 0 };
+// Mouse / trackpad: click the world once and the camera follows plain mouse movement (pointer lock).
+// Esc gives the cursor back. Touch keeps drag-to-look.
+export const freeCursor = () => { if (document.pointerLockElement) document.exitPointerLock?.(); };
+const locked = () => document.pointerLockElement === canvas;
+let lockTipShown = false;
+addEventListener('mousemove', e => {
+  if (!locked() || G.state !== 'play' || D.active) return;
+  cam.yaw -= e.movementX * .0032; cam.pitch = clamp(cam.pitch + e.movementY * .0026, .04, 1.15); cam.lastDrag = G.clock;
+});
+document.addEventListener('pointerlockchange', () => {
+  document.body.classList.toggle('mouselook', locked());
+  if (locked() && !lockTipShown) { lockTipShown = true; import('../ui/ui.js').then(m => m.toast('Move the mouse to look around · Esc frees the cursor', 3200)); }
+});
 canvas.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse') {               // no dragging on desktop: a click just captures the mouse for looking
+    if (G.state === 'play' && !D.active && !cardOpen && !locked()) canvas.requestPointerLock?.()?.catch?.(() => {});
+    return;
+  }
   if (e.pointerType === 'touch' && e.clientX < innerWidth * .45 && joy.id === null && G.state === 'play') {
     joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; const j = $('joy'); j.style.display = 'block'; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px';
   } else if (look.id === null) { look.id = e.pointerId; look.x = e.clientX; look.y = e.clientY; }

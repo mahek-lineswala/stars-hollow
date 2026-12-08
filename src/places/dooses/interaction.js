@@ -4,6 +4,7 @@
 // The 30 apples are one InstancedMesh (one draw call).
 import * as THREE from 'three';
 import { V } from '../../core/utils.js';
+import { duck } from '../../audio/audio.js';
 import { SHOPS } from '../../world/kit.js';
 import { SFX } from '../../audio/sfx.js';
 import { addInteraction, visit, doorGlow, onEnd } from '../../interactions/helpers.js';
@@ -37,6 +38,21 @@ const HELD = (() => { const g = new THREE.Group(); g.userData.dynamic = true; me
 // the grocer: waits inside until you've ruined everything
 const GROCER = person({ coat: 0x3d5a8a, len: .5, apron: true, hat: 'cap', hatC: 0xb3172b, hair: 0x3a2a20, skin: SKINS[1], legs: 0x2a2c34 });
 GROCER.g.visible = false;
+// a vintage chrome mic on a stand, for one very specific song
+const MIC = (() => { const g = new THREE.Group(); g.userData.dynamic = true; const chrome = std(0xd8dde4, { r: .25, m: .9 }), blk = std(0x1a1a1e, { r: .6 });
+  mesh(new THREE.CylinderGeometry(.16, .2, .04, 20), blk, 0, .02, 0, g, false);
+  mesh(new THREE.CylinderGeometry(.012, .012, 1.62, 10), chrome, 0, .83, 0, g, false);
+  mesh(new THREE.CylinderGeometry(.045, .038, .14, 16), chrome, 0, 1.7, 0, g, false);
+  mesh(new THREE.SphereGeometry(.05, 16, 12), std(0xa9b0b8, { r: .5, m: .7 }), 0, 1.79, 0, g, false);
+  box(.07, .02, .02, blk, 0, 1.63, 0, g, false); return g; })();
+// the 80s music-video look: a soft lavender haze, blooming edges, slightly washed colours
+let HZ = null;
+function haze(on) {
+  const cv = document.querySelector('canvas');
+  if (!HZ) { HZ = document.createElement('div'); HZ.style.cssText = 'position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,0) 38%,rgba(226,214,255,.45) 78%,rgba(240,234,255,.75) 100%);mix-blend-mode:screen'; document.body.appendChild(HZ); }
+  HZ.style.opacity = on ? 1 : 0;
+  if (cv) { cv.style.transition = 'filter .5s'; cv.style.filter = on ? 'saturate(.78) contrast(.9) brightness(1.08) hue-rotate(-8deg)' : ''; }
+}
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S1 = new V(1, 1, 1);
 const AX = new V(1, 0, 0);
 const put = (i, p, rot) => { Q.setFromAxisAngle(AX, rot || 0); M.compose(p, Q, S1); P.im.setMatrixAt(i, M); };
@@ -51,8 +67,9 @@ addInteraction({ id: 'dooses', title: "Doose's Market", pos: B.doorWorld, r: 4.6
     let held = null;                                                     // who's holding the apple
     const tick = () => { if (held) HELD.position.copy(hand(held)); };
     const resetArms = n => n.arms.forEach((a, i) => a.rotation.set(0, 0, i ? .18 : -.18));
-    onEnd(d, () => { B.group.remove(P.g); scene.remove(HELD); held = null; player.pose = null; player.body.rotation.set(0, 0, 0); resetArms(player);
-      GROCER.g.visible = false; resetArms(GROCER); GROCER.body.position.y = 0; GROCER.body.rotation.set(0, 0, 0); for (const l of GROCER.legs) l.rotation.x = 0; });
+    let song = null;
+    onEnd(d, () => { haze(false); scene.remove(MIC); if (song) { song.pause(); song = null; duck(false); } B.group.remove(P.g); scene.remove(HELD); held = null; player.pose = null; player.body.rotation.set(0, 0, 0); resetArms(player);
+      GROCER.g.visible = false; resetArms(GROCER); GROCER.body.position.y = 0; GROCER.body.rotation.set(0, 0, 0); for (const l of GROCER.legs) l.rotation.set(0, 0, 0); GROCER.body.rotation.set(0, 0, 0); });
     await visit(d, B);
     const W = (x, y, z) => P.g.localToWorld(new V(x, y, z));
     // step up to the crate
@@ -141,4 +158,51 @@ addInteraction({ id: 'dooses', title: "Doose's Market", pos: B.doorWorld, r: 4.6
     for (let k = 0; k < 4; k++) setTimeout(() => SFX.kaching(), k * 220);
     floatIcons(GROCER.g.position.clone().add(new V(0, 2.3, 0)), '¢', '#ffd36b', 10, { spread: 1.0 });
     d.bubble(GROCER.g, 'Thirty apples. $14.50. Exact change.', 2.6, 2.65); await d.wait(2.6);
+    d.bubble(player.g, '…', 1.2, 2.5); await d.wait(1.0);
+    // 7. "It's okay. I was kidding." …and then HE Rickrolls YOU: a vintage mic, an 80s music-video haze, a camera just for him
+    d.place(at(2.2, -4.6, 2.2), at(.9, 0, 1.3));
+    d.bubble(GROCER.g, 'It’s okay. I was kidding.', 2.0, 2.65); await d.wait(1.4);
+    // he turns to face the street: this one's for the camera
+    const gp = GROCER.g.position.clone(), gy0 = GROCER.g.rotation.y, gy1 = Math.atan2(-fw.x, -fw.z);
+    let dy = gy1 - gy0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    await d.tween(.35, k => { GROCER.g.rotation.y = gy0 + dy * k; });
+    const gf = new V(-fw.x, 0, -fw.z), gs = new V(gf.z, 0, -gf.x);
+    MIC.position.copy(gp).addScaledVector(gf, .42); MIC.rotation.y = gy1 + Math.PI; MIC.scale.set(1, .01, 1); scene.add(MIC);
+    SFX.pop();
+    // the music-video shot: medium close-up from the front, slightly below eye level, slowly drifting in
+    const camA = gp.clone().addScaledVector(gf, 2.1).addScaledVector(gs, -.35).add(new V(0, 1.55, 0)), camB = gp.clone().addScaledVector(gf, 1.75).addScaledVector(gs, -.2).add(new V(0, 1.6, 0));
+    const look = gp.clone().addScaledVector(gf, .1).add(new V(0, 1.68, 0));
+    d.place(camA, look); haze(true);
+    player.pose = () => {                       // you: frozen, arms half out, mouth open
+      player.arms[0].rotation.x = player.arms[1].rotation.x = -.35; player.arms[0].rotation.z = -.45; player.arms[1].rotation.z = .45; player.body.rotation.x = -.06; tick(); };
+    await d.tween(.35, k => { MIC.scale.y = .01 + .99 * (1 - Math.pow(1 - k, 3)); });
+    song = new Audio(encodeURI('/rickroll.mp3')); song.volume = .9; duck(true);
+    const started = await song.play().then(() => true, () => false);
+    const BEAT = 60 / 113.2, OFF = .19, len = Math.max(5.5, started && isFinite(song.duration) ? song.duration : 5.8);
+    let clock = 0, lastBeat = -1;
+    d.shot(camB, look, len).catch(() => {});                 // a slow push-in for the whole song
+    const [gL, gR] = GROCER.arms;
+    await d.every((dt) => {
+      clock = started && !song.ended ? song.currentTime : clock + dt;                // if the clip is short, keep dancing to 5.5 s
+      const ph = (clock - OFF) / BEAT, b = Math.floor(ph), f = ph - b, s = Math.sin(ph * Math.PI), fin = clock > len - BEAT * 2.2;
+      if (b !== lastBeat) { lastBeat = b; if (b >= 0 && b % 2 === 0) floatIcons(gp.clone().add(new V(0, 2.25, 0)).addScaledVector(gs, b % 4 ? .5 : -.5), b % 4 ? '♫' : '♪', '#ffffff', 1, { spread: .3 }); }
+      // the sway: shoulders roll side to side on the beat, a little dip on each one, head tilted, very sincere
+      GROCER.body.rotation.z = s * .1; GROCER.body.rotation.y = -s * .14; GROCER.body.rotation.x = -.04;
+      GROCER.body.position.y = -Math.abs(Math.sin(f * Math.PI)) * .05;
+      if (fin) { gR.rotation.x = -1.5; gR.rotation.z = .05; gL.rotation.x = -1.0; gL.rotation.z = -.05; }      // point straight down the lens
+      else {
+        gL.rotation.x = -1.15 + Math.sin(ph * Math.PI * 2) * .06; gL.rotation.z = .22;                         // one hand loosely on the mic
+        gR.rotation.x = -.55 - Math.max(0, s) * .45; gR.rotation.z = .35 + Math.abs(s) * .25;                  // the other swinging by the hip
+      }
+      return clock >= len;
+    }, len + 3);
+    if (song) song.pause(); song = null; duck(false); haze(false);
+    GROCER.body.rotation.set(0, 0, 0); GROCER.body.position.y = 0; resetArms(GROCER);
+    player.pose = () => tick(); player.body.rotation.set(0, 0, 0); resetArms(player);
+    await d.tween(.25, k => { MIC.scale.y = 1 - k * .99; }); scene.remove(MIC);
+    // back to the street: he turns round like nothing happened
+    await d.tween(.3, k => { GROCER.g.rotation.y = gy1 - dy * k; });
+    d.place(at(2.2, -4.6, 2.2), at(.9, 0, 1.5));
+    d.bubble(GROCER.g, 'Happy holidays.', 1.6, 2.65); await d.wait(1.2);
+    d.bubble(player.g, '…Did I just get Rickrolled by a grocer?', 3.0, 2.5); await d.wait(3.2);
   } });

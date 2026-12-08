@@ -7,6 +7,7 @@ import { G } from '../core/state.js';
 /* ============================ UI ============================ */
 export let _G_state = 'loading', cardOpen = false, cardCb = null;
 export function openCard(k, title, text, icon, btn = 'Continue', cb = null, extra = null) {
+  if (document.pointerLockElement) document.exitPointerLock?.();          // the card needs a cursor
   for (const id of ['musicExtra', 'lookExtra']) $(id).hidden = id !== extra;
   $('cardKicker').textContent = k; $('cardTitle').textContent = title; $('cardText').textContent = text; $('cardIcon').textContent = icon; $('cardBtn').textContent = btn;
   $('card').classList.remove('hidden'); cardOpen = true; cardCb = cb; AudioSys.tick();

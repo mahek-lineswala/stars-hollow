@@ -92,6 +92,7 @@ export async function searchOpenLibrary(q) {
 }
 /** Open the browser on a section. Resolves when the player closes it. */
 export function openBooks(sectionId, selectTitle, extra) {
+  if (document.pointerLockElement) document.exitPointerLock?.();
   if (!root) build();
   const s = SECTIONS.find(x => x.id === sectionId) || SECTIONS[0];
   setSection(s, selectTitle); if (extra) showBook(extra.book, extra.meta || {}); root.classList.remove('hidden'); SFX.rustle();

@@ -49,7 +49,7 @@ export function showCoach(force = false) {
     tip.style.left = x - tip.offsetWidth / 2 + 'px';
   }
   // how to move + the button to close
-  add('co-keys', { animationDelay: '.4s' }, '<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>drag to look</span><span><kbd>E</kbd> when something glows</span>');
+  add('co-keys', { animationDelay: '.4s' }, '<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk</span><span>click, then move the mouse to look</span><span><kbd>E</kbd> when something glows</span>');
   const ok = document.createElement('button'); ok.className = 'pill co-ok'; ok.textContent = 'Got it'; ok.style.animationDelay = '.5s'; box.appendChild(ok);
 
   const close = () => {

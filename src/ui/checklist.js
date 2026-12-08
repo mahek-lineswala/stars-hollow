@@ -24,6 +24,8 @@ const STEPS = [
   { ch: 'Around the square', key: 'church', text: 'Ring the church bell', at: 'church', ids: ['church'] },
   { ch: 'Around the square', key: 'bookseller', text: 'Ask the bookseller for a book', at: 'bookseller', ids: ['bookseller'] },
   { ch: 'Around the square', key: 'cat', text: 'Say hello to the bookshop cat', at: 'cat', ids: ['cat'] },
+  { ch: 'Around the square', key: 'busker', text: 'Give the busker some change', at: 'npc:The Busker', ids: ['npc:The Busker'] },
+  { ch: 'Around the square', key: 'dooses', text: 'Pick up an apple at Doose’s Market', at: 'dooses', ids: ['dooses'] },
   { ch: 'Around the square', key: 'meeting', text: 'Vote at the town meeting', at: 'patty', ids: [] },
   { ch: 'By the pond', key: 'wish', text: 'Wish on a shooting star from the bridge', at: 'bridge', ids: [] },
   { ch: 'By the pond', key: 'gilmore', text: 'Movie night at the Gilmore house', at: 'movienight', ids: ['movienight'] },
@@ -36,7 +38,7 @@ const STEPS = [
   { ch: 'The big finish', key: 'finale', text: 'Light the town tree', at: 'tree', ids: [], final: true },
 ];
 const TOTAL = STEPS.length;
-// OPTIONAL EXTRAS: everything else there is to find. They don't count toward the 17 or the finale,
+// OPTIONAL EXTRAS: everything else there is to find. They don't count toward the main route or the finale,
 // they're just listed under the route so you know there's more to do. Ticked the same way (by id).
 const EXTRAS = [
   { ch: 'Around town', key: 'x-snowman', text: 'Say hi to the very official snowman', ids: ['snowman'] },
@@ -45,7 +47,6 @@ const EXTRAS = [
   { ch: 'Around town', key: 'x-stockings', text: 'Find the stockings at Luke’s', ids: ['stockings'] },
   { ch: 'Around town', key: 'x-register', text: 'Read the sign by Luke’s register', ids: ['register'] },
   { ch: 'Around town', key: 'x-kims', text: 'Try the rocking chair at Kim’s Antiques', ids: ['kims'] },
-  { ch: 'Around town', key: 'x-dooses', text: 'Take one apple at Doose’s Market', ids: ['dooses'] },
   { ch: 'Around town', key: 'x-als', text: 'Flip a pancake at Al’s Pancake World', ids: ['als'] },
   { ch: 'Around town', key: 'x-soda', text: 'Order a peppermint float', ids: ['soda'] },
   { ch: 'Around town', key: 'x-theater', text: 'Catch the silent matinee at Black, White & Read', ids: ['theater'] },
