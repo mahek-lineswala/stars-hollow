@@ -37,3 +37,9 @@ try {
 } catch (e) {
   console.error(e); window.__loadErr && window.__loadErr(e.message || String(e));
 }
+
+// Installable app (PWA): register the service worker when served over http(s), not when play.html is double-clicked.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const reg = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
+  document.readyState === 'complete' ? reg() : addEventListener('load', reg);    // the game boots async, so 'load' may already be past
+}
